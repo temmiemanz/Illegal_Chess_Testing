@@ -50,6 +50,7 @@
   const n = s => OF(s.charCodeAt(0) - 97, s.charCodeAt(1) - 49);
   const pwIs = id => a => a.pw === id;
   const kmove = (m, g) => !m.pw && ABS(g.sq[m.from]) === 6;
+  const pmove = (m, g) => !m.pw && ABS(g.sq[m.from]) === 1;
   const L = (id, piece, name, steps) => ({ name, pw: id, art: "w" + piece, steps });
   const S = (id, load, rest) => Object.assign({ load, accept: pwIs(id) }, rest);
   const HOW = "Tap your piece, press its power under the board, then follow the highlights.";
@@ -103,8 +104,8 @@
       { text: "Kings are not affected. A frozen piece cannot move but can still be taken." }
     ]),
     L("purple", "q", "Hollow Purple", [
-      S("purple", { q: ["purple"] }, { text: "Hollow Purple: your queen fires a beam that erases everything in a line to the edge of the board, even your own pieces. " + HOW + " Tap where the line ends, then Confirm.", fen: "3rk3/pppppppp/8/8/3p4/8/PPPP4/R2QK2R w KQ - 0 1", hint: ["d1", "d8"] }),
-      { text: "Kings block the beam and are never erased. After it fires, your queen rests for 3 turns. 1 use per game." }
+      S("purple", { q: ["purple"] }, { text: "Hollow Purple: your queen fires a beam 3 squares wide to the edge of the board. It erases everything in it, even your own pieces. " + HOW + " Tap where the line ends, then Confirm.", fen: "3rk3/pppppppp/8/8/3p4/8/PPPP4/R2QK2R w KQ - 0 1", hint: ["d1", "d8"] }),
+      { text: "Kings block their lane and are never erased. After it fires, your queen is spent and turns into a rook. 1 use per game." }
     ]),
     L("timestop", "k", "The World", [
       S("timestop", { k: ["timestop"] }, { text: "The World: the whole world freezes. Every piece, even yours, cannot move. Only your king can. " + HOW, fen: "4k3/8/8/8/3p4/8/8/R2QK2R w KQ - 0 1", reply: { pass: true }, hint: ["e1", "e1"] }),
@@ -173,7 +174,7 @@
     L("kingcrimson", "k", "King Crimson", [
       S("kingcrimson", { k: ["kingcrimson"] }, { text: "King Crimson: for 3 turns the strongest bot's best move is shown on the board in red. " + HOW, fen: "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1", hint: ["e1", "e1"] }),
       { text: "It is free: it does not use your turn. Now make any move.", accept: plain },
-      { text: "In a real game the red squares show the best move or power. 1 use per game." }
+      { text: "In a real game the red squares show the best move or power. If the best turn has many moves, like The World or Sandevistan, it shows all of them and counts them as one turn. 1 use per game." }
     ]),
     L("pplt", "b", "Private Pure Love Train", [
       S("pplt", { b: ["pplt"] }, { text: "Private Pure Love Train: a gamble. 50% nothing, 38% a used charge comes back, 12% JACKPOT. This one is rigged to hit the jackpot. " + HOW, fen: "4k3/8/8/8/8/8/8/2B1K3 w - - 0 1", setup: (g, ps) => { ps.rs = 4; }, reply: { mv: ["e8", "e7"] }, hint: ["c1", "c1"] }),
@@ -196,8 +197,12 @@
       { text: "One plain move only, no powers. Then play goes back to normal. 1 use per game." }
     ]),
     L("sandevistan", "p", "Sandevistan", [
-      S("sandevistan", { p: ["sandevistan"] }, { text: "Sandevistan: your pawn makes up to 4 pawn moves in one turn. Reach the last rank or it dies. " + HOW + " Tap e8.", fen: "k7/8/8/8/4P3/8/8/4K3 w - - 0 1", hint: ["e4", "e8"] }),
-      { text: "If it stops short, it dies and your other pawn powers burn out for good. It is best from rank 4 or higher. 1 use per game." }
+      S("sandevistan", { p: ["sandevistan"] }, { text: "Sandevistan: time stops for everyone but this pawn. Every other piece and power is frozen, and black skips its turns. " + HOW, fen: "k7/8/8/8/4P3/8/8/4K3 w - - 0 1", reply: { pass: true }, hint: ["e4", "e4"] }),
+      { text: "Time is stopped. Move your pawn forward.", accept: pmove, reply: { pass: true } },
+      { text: "Black skipped again. Keep running!", accept: pmove, reply: { pass: true } },
+      { text: "Two more moves. Black is still frozen.", accept: pmove, reply: { pass: true } },
+      { text: "Last move. Reach the last rank and promote.", accept: pmove },
+      { text: "You get up to 4 pawn moves. If the pawn does not reach the last rank, it dies and your other pawn powers burn out for good. It is best from rank 4 or higher. 1 use per game." }
     ]),
     L("netrunning", "b", "Netrunning", [
       S("netrunning", { b: ["netrunning"] }, { text: "Netrunning: hack an enemy in line of sight (not a king or queen). For 2 turns it is yours, and a strong AI moves it after your turn. Then it dies. " + HOW + " Tap the rook.", fen: "4k3/8/8/8/3r4/8/1B6/4K3 w - - 0 1", hint: ["b2", "d4"] }),

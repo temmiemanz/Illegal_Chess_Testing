@@ -3,7 +3,7 @@
   const E = root.ICEngine;
   const OF = E.OF, FILE = E.FILE, RANK = E.RANK, ONB = E.ONB, ABS = E.ABS, FLAG = E.FLAG;
 
-  const RARITIES = ["common", "rare", "epic", "legendary"];
+  const RARITIES = ["common", "rare", "epic", "legendary", "mythic"];
   const PIECES = [["p", "Pawn", "Pawns"], ["n", "Knight", "Knights"], ["b", "Bishop", "Bishops"], ["r", "Rook", "Rooks"], ["q", "Queen", "Queens"], ["k", "King", "Kings"]];
   const TYPE = { p: 1, n: 2, b: 3, r: 4, q: 5, k: 6 };
   const CATS = [["basic", "Basic"], ["random", "Random"], ["anime", "Anime"]];
@@ -33,8 +33,8 @@
       desc: "The enemy in front of this pawn dies. The pawn stays put. Not kings or queens.", quote: "Evil Hypergamy." },
     { id: "guilt", name: "Guilt", piece: "b", cat: "random", rarity: "rare", kind: "passive", uses: 0, cd: 0, aim: "",
       desc: "Whatever takes this bishop cannot move for 2 turns. Not kings.", quote: "Guilt is just a move you can't take back." },
-    { id: "purple", name: "Hollow Purple", piece: "q", cat: "anime", rarity: "legendary", kind: "active", uses: 1, cd: 0, aim: "line",
-      desc: "Erase everything in a straight line to the edge of the board, yours too. Kings block it. Your queen rests 3 turns.", quote: "Throughout Heaven and Earth, I alone am the honored one." },
+    { id: "purple", name: "Hollow Purple", piece: "q", cat: "anime", rarity: "mythic", kind: "active", uses: 1, cd: 0, aim: "line",
+      desc: "Fire a beam 3 squares wide in a straight line to the edge of the board. It erases everything inside it, yours too. Kings and solid things block their lane. Your queen is spent and becomes a rook.", quote: "Throughout Heaven and Earth, I alone am the honored one." },
     { id: "timestop", name: "The World", piece: "k", cat: "anime", rarity: "legendary", kind: "active", uses: 1, cd: 0, aim: "now",
       desc: "Time stops. Every piece freezes, even yours, but your king can still move. You get 5 free king moves.", quote: "ZA WARUDO!" },
     { id: "bankai", name: "Bankai", piece: "p", cat: "anime", rarity: "legendary", kind: "active", uses: 2, cd: 0, aim: "target",
@@ -47,7 +47,7 @@
       desc: "Pick one enemy piece you can capture. For 3 turns, hover it to see its powers. Not its uses. This does not use your turn.", quote: "Bless me. I know what you did." },
     { id: "elephant", name: "Elephant", piece: "n", cat: "random", rarity: "epic", kind: "active", uses: 1, cd: 0, aim: "now",
       desc: "A 2x2 elephant appears at the closest free spot next to this knight. It wanders on its own for 12 moves. It cannot take or be taken, and it blocks lines.", quote: "The elephant in the room. Literally." },
-    { id: "mahoraga", name: "Summon Mahoraga", piece: "q", cat: "anime", rarity: "legendary", kind: "active", uses: 1, cd: 0, aim: "now",
+    { id: "mahoraga", name: "Summon Mahoraga", piece: "q", cat: "anime", rarity: "mythic", kind: "active", uses: 1, cd: 0, aim: "now",
       desc: "Your queen is replaced by Mahoraga. It moves like a king, sees twice as far, and hunts the weakest then closest piece of either team. It cannot be taken.", quote: "I'm dying first. Good luck." },
     { id: "snail", name: "Immortal Snail", piece: "q", cat: "random", rarity: "legendary", kind: "active", uses: 1, cd: 0, aim: "target",
       desc: "Put a snail on a free middle square. It crawls like a king after the nearest weakest enemy piece (not a queen or king) and dies when it takes it. It cannot be taken.", quote: "Slow. Patient. Inevitable." },
@@ -62,7 +62,7 @@
     { id: "idletransfig", name: "Idle Transfiguration", piece: "r", cat: "anime", rarity: "epic", kind: "active", uses: 1, cd: 0, aim: "target",
       desc: "Touch an enemy piece in the 8 squares around this rook. It becomes a random pawn, knight, bishop or rook, turns to your side and loses its powers. Not kings.", quote: "A soul has a shape. Shapes can change." },
     { id: "kingcrimson", name: "King Crimson", piece: "k", cat: "anime", rarity: "epic", kind: "active", uses: 1, cd: 0, aim: "now", free: true, noBot: true,
-      desc: "For 3 turns, starting now, the strongest bot shows you the best move as an arrow. This does not use your turn.", quote: "You already know how it ends." },
+      desc: "For 3 turns, starting now, the strongest bot shows you the best move as an arrow. It also plans turns with many moves, like The World and Sandevistan, and those count as one turn. This does not use your turn.", quote: "You already know how it ends." },
     { id: "stickyfingers", name: "Sticky Fingers", piece: "b", cat: "anime", rarity: "epic", kind: "active", uses: 1, cd: 0, aim: "two", any: true,
       desc: "Pick any 2 tiles. They become a linked zipper for the rest of the game. Land on one and you come out of the other, capturing an enemy there. Only one pair at a time.", quote: "Zip. And it is somewhere else." },
     { id: "pplt", name: "Private Pure Love Train", piece: "b", cat: "anime", rarity: "legendary", kind: "active", uses: 1, cd: 0, aim: "now",
@@ -71,8 +71,8 @@
       desc: "Undo the opponent's last action, even a power. It is their turn again, but they cannot repeat that action.", quote: "Not that future. Another one." },
     { id: "heavensdoor", name: "Heaven's Door", piece: "k", cat: "anime", rarity: "legendary", kind: "active", uses: 1, cd: 0, aim: "now",
       desc: "Open the book. On the opponent's next turn, you move their pieces for them.", quote: "Open the book. Write the next page." },
-    { id: "sandevistan", name: "Sandevistan", piece: "p", cat: "anime", rarity: "epic", kind: "active", uses: 1, cd: 0, aim: "target",
-      desc: "This pawn makes up to 4 pawn moves in one turn. If it does not reach the last rank, it dies. It also burns out and loses all its other powers for good.", quote: "Slow the world. Burn bright." },
+    { id: "sandevistan", name: "Sandevistan", piece: "p", cat: "anime", rarity: "epic", kind: "active", uses: 1, cd: 0, aim: "now",
+      desc: "Time stops for everyone but this pawn. It makes up to 4 pawn moves in a row while the other side skips its turns, and no other piece or power can act. If it does not reach the last rank, it dies. It also burns out and loses all its other powers for good.", quote: "Slow the world. Burn bright." },
     { id: "netrunning", name: "Netrunning", piece: "b", cat: "anime", rarity: "epic", kind: "active", uses: 1, cd: 0, aim: "target",
       desc: "Hack an enemy piece this bishop can see (not a king or queen). For 2 turns it is yours and an AI plays it. Then it dies.", quote: "Your piece. My orders." },
     { id: "kyoka", name: "Kyoka Suigetsu", piece: "b", cat: "anime", rarity: "epic", kind: "active", uses: 1, cd: 0, aim: "now",
@@ -84,7 +84,7 @@
   ];
   const BYID = {};
   LIST.forEach(p => { BYID[p.id] = p; });
-  const RRANK = { common: 0, rare: 1, epic: 2, legendary: 3 };
+  const RRANK = { common: 0, rare: 1, epic: 2, legendary: 3, mythic: 4 };
   const RNAME = r => (r ? r[0].toUpperCase() + r.slice(1) : "");
 
   const DIR8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
@@ -114,7 +114,7 @@
     return o;
   }
   function newState(g, loadW, loadB) {
-    const ps = { load: [normLoad(loadW), normLoad(loadB)], uses: [{}, {}], cd: [{}, {}], hydra: [3, 3], fz: [], drops: [], pw: {}, ts: null,
+    const ps = { load: [normLoad(loadW), normLoad(loadB)], uses: [{}, {}], cd: [{}, {}], hydra: [3, 3], fz: [], drops: [], pw: {}, ts: null, sv: null,
       tn: [0, 0], id: {}, nid: 0, tw: [], cr: [], conf: [], np: {}, sticky: null, jp: null, hack: null, kyoka: null, kc: null, ctl: null, ban: null, rs: (Math.random() * 4294967296) | 0 };
     for (let s = 0; s < 64; s++) {
       if (ABS(g.sq[s]) === 1) ps.pw[s] = { m: 0, f: FILE(s) };
@@ -173,9 +173,13 @@
   function usesLeft(ps, white, id) { const v = ps.uses[sd(white)][id]; return v === undefined ? BYID[id].uses : v; }
   function cdLeft(ps, white, id) { return ps.cd[sd(white)][id] || 0; }
   function unlocked(ps, white) { return ps.tn[sd(white)] >= LOCK; }
+  function tsLock(ps, white) {
+    if (!ps.ts) return false;
+    return sd(white) !== ps.ts.s || !!(ps.sv && ps.sv.w === white);
+  }
   function avail(ps, white, id) {
     const p = BYID[id];
-    return !!p && p.kind === "active" && has(ps, white, id) && usesLeft(ps, white, id) > 0 && cdLeft(ps, white, id) === 0 && unlocked(ps, white);
+    return !!p && !tsLock(ps, white) && p.kind === "active" && has(ps, white, id) && usesLeft(ps, white, id) > 0 && cdLeft(ps, white, id) === 0 && unlocked(ps, white);
   }
   function whyNot(ps, white, id) {
     if (usesLeft(ps, white, id) <= 0) return "No uses left";
@@ -350,8 +354,37 @@
     info.fx.push({ t: "towerend", cells: w.cells });
     info.notes.push({ id: "tower", white: w.side === 0, text: "The Tower fell. The rook on " + sqn(w.rk) + " can move again" });
   }
+  function svStep(g, ps, white, info) {
+    const sv = ps.sv;
+    if (sv.n) { sv.n = 0; return; }
+    sv.left--;
+    const q = sqOfId(g, ps, sv.id), pc = q >= 0 ? g.sq[q] : 0;
+    let burn = false;
+    if (pc && ABS(pc) === 1) {
+      if (sv.left > 0 && sandRoutes(g, ps, white, q, 1).length) return;
+      burn = true;
+    }
+    if (burn) {
+      takeAt(g, ps, q, 0, -1, info);
+      equippedIds(ps, white).forEach(id => { if (BYID[id].piece === "p" && id !== "sandevistan") ps.uses[sd(white)][id] = 0; });
+      info.notes.push({ id: "sandevistan", white, text: "Sandevistan burned out. The pawn died and the other pawn powers are gone" });
+    }
+    ps.fz = ps.fz.filter(e => {
+      if (!e.sv) return true;
+      if (g.sq[e.sq] === e.pc) info.thaw.push(e.sq);
+      return false;
+    });
+    ps.sv = null;
+  }
   function endTurn(g, ps, white, usedId, info) {
     const s = sd(white), cd = ps.cd[s];
+    let cont = false;
+    if (ps.ts) {
+      if (s === ps.ts.s) {
+        if (ps.ts.c) ps.ts.c = 0;
+        else { cont = true; if (ps.ts.left) ps.ts.left--; }
+      } else { cont = !!ps.ts.p; ps.ts.p = 1; }
+    }
     ps.tn[s]++;
     for (const id in cd) if (id !== usedId && cd[id] > 0) cd[id]--;
     if (usedId) cd[usedId] = BYID[usedId].cd;
@@ -362,6 +395,7 @@
       else if (g.sq[e.sq] === e.pc) { info.thaw.push(e.sq); info.notes.push({ id: "", white: e.pc > 0, text: "The piece on " + sqn(e.sq) + " can move again" }); }
     }
     ps.fz = keep;
+    if (ps.sv && ps.sv.w === white) svStep(g, ps, white, info);
     if (ps.ts && !ps.fz.length) { ps.ts = null; info.fx.push({ t: "tsend" }); }
     const rest = [];
     for (const d of ps.drops) {
@@ -393,7 +427,7 @@
     }
     if (ps.ban && ps.ban.w === white) ps.ban = null;
     if (ps.ctl && ps.ctl.w !== white) ps.ctl = null;
-    if (ps.kc && ps.kc.w === white && --ps.kc.t <= 0) ps.kc = null;
+    if (ps.kc && ps.kc.w === white && !cont && --ps.kc.t <= 0) ps.kc = null;
     if (ps.kyoka && ps.kyoka.w === white) { if (ps.kyoka.n) ps.kyoka.n = 0; else if (--ps.kyoka.t <= 0) ps.kyoka = null; }
     if (ps.jp && ps.jp.w === white) { if (ps.jp.n) ps.jp.n = 0; else if (--ps.jp.t <= 0) expireJp(g, ps, info); }
     hackStep(g, ps, white, info);
@@ -674,6 +708,22 @@
     return info;
   }
 
+  function purpleBeam(g, from, dx, dy) {
+    const px = dx !== 0 && dy !== 0 ? 1 : Math.abs(dy), py = dx !== 0 && dy !== 0 ? 0 : Math.abs(dx);
+    const out = [], seen = {};
+    [[0, 0], [px, py], [-px, -py]].forEach(o => {
+      let f = FILE(from) + o[0], r = RANK(from) + o[1], on = false;
+      for (let k = 0; k < 8; k++) {
+        f += dx; r += dy;
+        if (!ONB(f, r)) { if (on) break; continue; }
+        on = true;
+        const s = OF(f, r);
+        if (ABS(g.sq[s]) >= 6) break;
+        if (!seen[s]) { seen[s] = 1; out.push(s); }
+      }
+    });
+    return out;
+  }
   function purpleLine(g, from, dx, dy) {
     const out = [];
     let f = FILE(from), r = RANK(from);
@@ -752,14 +802,15 @@
       }
     }
   }
-  function sandRoutes(g, ps, white, s) {
+  function sandRoutes(g, ps, white, s, max) {
+    max = max || 4;
     const best = {}, dir = fwd(white), startRank = white ? 1 : 6, last = lastRank(white);
     const walk = (cur, path, caps, n) => {
       if (path.length) {
         const q = path[path.length - 1], old = best[q];
         if (!old || caps > old.caps || (caps === old.caps && path.length < old.path.length)) best[q] = { path: path.slice(), caps };
       }
-      if (n === 4 || RANK(cur) === last) return;
+      if (n === max || RANK(cur) === last) return;
       const f = FILE(cur), r = RANK(cur), nr = r + dir;
       if (!ONB(f, nr)) return;
       const one = OF(f, nr);
@@ -961,7 +1012,9 @@
       return legalMoves(g2, ps).length ? [{ pw: "heavensdoor", from: s, to: s }] : [];
     },
     sandevistan(g, ps, white, s) {
-      return sandRoutes(g, ps, white, s).map(r => ({ pw: "sandevistan", from: s, to: r.q, path: r.path, last: RANK(r.q) === lastRank(white) }));
+      const rs = sandRoutes(g, ps, white, s);
+      if (!rs.length) return [];
+      return [{ pw: "sandevistan", from: s, to: s, last: rs.some(r => RANK(r.q) === lastRank(white)) }];
     },
     netrunning(g, ps, white, s) {
       const out = [];
@@ -1016,12 +1069,16 @@
       info.marks = [a.to, a.to2];
     },
     purple(g, ps, a, info, white) {
-      const q = g.sq[a.from];
-      purpleLine(g, a.from, a.dx, a.dy).forEach(s => takeAt(g, ps, s, 0, -1, info));
-      ps.fz.push({ sq: a.from, pc: q, side: sd(white), t: 3, n: 1 });
+      purpleBeam(g, a.from, a.dx, a.dy).forEach(s => takeAt(g, ps, s, 0, -1, info));
+      ps.fz = ps.fz.filter(e => e.sq !== a.from);
+      delete ps.pw[a.from];
+      g.sq[a.from] = white ? 4 : -4;
+      g._rookRights(a.from);
+      info.fx.push({ t: "transfig", sq: a.from });
+      info.notes.push({ id: "purple", white, text: "Hollow Purple spent the queen. She is a rook now" });
     },
     timestop(g, ps, a, info, white) {
-      ps.ts = { s: sd(white) };
+      ps.ts = { s: sd(white), left: 5, c: 1 };
       for (let q = 0; q < 64; q++) {
         const pc = g.sq[q];
         if (!pc) continue;
@@ -1167,20 +1224,18 @@
       info.fx.push({ t: "hdoor" });
     },
     sandevistan(g, ps, a, info, white) {
-      const by = g.sq[a.from], s = sd(white);
-      let cur = a.from;
-      a.path.forEach(q => {
-        if (g.sq[q]) takeAt(g, ps, q, by, q, info);
-        shift(g, ps, cur, q, info, 1);
-        cur = q;
-      });
-      if (RANK(cur) === lastRank(white)) promoteIfLast(g, ps, cur, info);
-      else {
-        takeAt(g, ps, cur, 0, -1, info);
-        equippedIds(ps, white).forEach(id => { if (BYID[id].piece === "p" && id !== "sandevistan") ps.uses[s][id] = 0; });
-        info.notes.push({ id: "sandevistan", white, text: "Sandevistan burned out. The pawn died and the other pawn powers are gone" });
+      const s = sd(white);
+      ps.ts = { s, c: 1 };
+      ps.sv = { w: white, id: idAt(ps, a.from), left: 4, n: 1 };
+      for (let q = 0; q < 64; q++) {
+        const pc = g.sq[q];
+        if (!pc || q === a.from || isSolid(pc)) continue;
+        const mine = (pc > 0) === white;
+        ps.fz = ps.fz.filter(e => e.sq !== q);
+        ps.fz.push(mine ? { sq: q, pc, side: s, t: 4, n: 1, sv: 1 } : { sq: q, pc, side: sd(!white), t: 4, sv: 1 });
+        info.frozen = (info.frozen || []).concat(q);
       }
-      info.fx.push({ t: "sande", sq: cur });
+      info.fx.push({ t: "sande", sq: a.from });
     },
     netrunning(g, ps, a, info, white) {
       const id = idAt(ps, a.to);
@@ -1221,7 +1276,22 @@
   function actionLegal(g, ps, a) {
     const white = g.wtm, g2 = g.clone(), ps2 = clonePs(ps);
     perform(g2, ps2, a, newInfo("power", white));
-    return !inCheckPw(g2, ps2, white);
+    if (inCheckPw(g2, ps2, white)) return false;
+    if (a.pw === "timestop" || a.pw === "sandevistan") return stopOk(g, ps, a, white);
+    if (a.pw === "almighty" && !almDepth) return leavesMove(g2, ps2);
+    return true;
+  }
+  let almDepth = 0;
+  function stopOk(g, ps, a, white) {
+    const g2 = g.clone(), ps2 = clonePs(ps);
+    applyAction(g2, ps2, a);
+    settle(g2, ps2);
+    return g2.wtm === white && !!ps2.ts && legalMoves(g2, ps2).length > 0;
+  }
+  function leavesMove(g, ps) {
+    if (legalMoves(g, ps).length > 0) return true;
+    almDepth++;
+    try { return anyAction(g, ps, g.wtm); } finally { almDepth--; }
   }
   function notBanned(ps, white, a) {
     const b = ps.ban;
@@ -1373,7 +1443,11 @@
     const moves = legalMoves(g, ps);
     const chk = inCheckPw(g, ps, white);
     if (moves.length === 0 && !anyAction(g, ps, white)) {
-      if (ps.fz.some(e => e.side === sd(white) && g.sq[e.sq] === e.pc)) return PASS;
+      if (ps.fz.some(e => e.side === sd(white) && g.sq[e.sq] === e.pc)) {
+        const ps2 = clonePs(ps);
+        ps2.fz = ps2.fz.filter(e => e.side !== sd(white));
+        if (legalMoves(g, ps2).length || anyAction(g, ps2, white)) return PASS;
+      }
       if (chk) return E.RESULT.Checkmate;
       return E.RESULT.Stalemate;
     }
@@ -1393,7 +1467,18 @@
     if (a.pw === "pplt") return 80;
     if (a.pw === "kyoka") return 40;
     if (a.pw === "netrunning") return 150 - (VAL[ABS(g.sq[a.to])] || 0);
-    if (a.pw === "sandevistan") return a.last ? -40 : -100000;
+    if (a.pw === "sandevistan") {
+      if (!a.last) return -100000;
+      const q = a.from, w = g.wtm;
+      let best = 0;
+      sandRoutes(g, ps, w, q).forEach(r => {
+        if (RANK(r.q) !== lastRank(w)) return;
+        let v = 800;
+        r.path.forEach(c => { if (g.sq[c]) v += VAL[ABS(g.sq[c])] || 0; });
+        if (v > best) best = v;
+      });
+      return Math.round(best * 0.8) - 120;
+    }
     if (a.pw === "stickyfingers" && ps) {
       const g2 = g.clone(), ps2 = clonePs(ps), white = g.wtm;
       perform(g2, ps2, a, newInfo("power", white));
@@ -1417,6 +1502,90 @@
     return 0;
   }
   function controlled(ps, g) { return !!(ps.ctl && ps.ctl.w !== g.wtm); }
+  function relScore(g, white) {
+    const ev = root.ICBot.evaluate(g);
+    return g.wtm === white ? ev : -ev;
+  }
+  function settle(g, ps) {
+    let k = 0;
+    while (k++ < 8 && status(g, ps) === PASS) doPass(g, ps);
+  }
+  function planFree(g0, ps0, white, width) {
+    const done = [];
+    let beam = [{ g: g0, ps: ps0, seq: [], sc: 0 }];
+    for (let d = 0; d < 7 && beam.length; d++) {
+      const next = [];
+      for (const b of beam) {
+        const ms = legalMoves(b.g, b.ps);
+        if (!ms.length) { done.push(b); continue; }
+        for (const m of ms) {
+          const g2 = b.g.clone(), p2 = clonePs(b.ps);
+          playMove(g2, p2, m);
+          settle(g2, p2);
+          const seq = b.seq.concat([{ from: m.from, to: m.to, flag: m.flag, promo: m.promo }]);
+          const st = status(g2, p2);
+          let sc = relScore(g2, white);
+          if (st === E.RESULT.Checkmate) sc = g2.wtm === white ? -900000 : 900000;
+          const nb = { g: g2, ps: p2, seq, sc };
+          if (g2.wtm !== white || st === E.RESULT.Checkmate || st === E.RESULT.Stalemate) done.push(nb);
+          else next.push(nb);
+        }
+      }
+      next.sort((x, y) => y.sc - x.sc);
+      beam = next.slice(0, width);
+    }
+    const all = done.length ? done : beam;
+    all.sort((x, y) => y.sc - x.sc);
+    return all[0] || null;
+  }
+  function simSeq(g0, ps0, a, white) {
+    const g = g0.clone(), ps = clonePs(ps0);
+    applyAction(g, ps, a);
+    settle(g, ps);
+    if (!ps.ts || g.wtm !== white) return { g, ps, seq: [] };
+    const r = planFree(g, ps, white, 10);
+    return r ? { g: r.g, ps: r.ps, seq: r.seq } : { g, ps, seq: [] };
+  }
+  function nextFree(g, ps, white, moves) {
+    if (!ps.ts || sd(white) !== ps.ts.s) return null;
+    const r = planFree(g.clone(), clonePs(ps), white, 10);
+    if (!r || !r.seq.length) return null;
+    const f = r.seq[0];
+    const m = moves.find(x => x.from === f.from && x.to === f.to && x.flag === f.flag && x.promo === f.promo);
+    return m ? Object.assign({}, m, { seq: r.seq }) : null;
+  }
+  function replyScore(g, ps, white, level) {
+    const g2 = g.clone(), ps2 = clonePs(ps);
+    settle(g2, ps2);
+    const st = status(g2, ps2);
+    if (st === E.RESULT.Checkmate) return g2.wtm === white ? -900000 : 900000;
+    if (g2.wtm !== !white && g2.wtm !== white) return relScore(g2, white);
+    const r = botCore(g2, ps2, level);
+    if (!r) return relScore(g2, white);
+    let g3;
+    if (r.pw) {
+      if (r.pw === "timestop" || r.pw === "sandevistan") g3 = simSeq(g2, ps2, r, g2.wtm).g;
+      else { g3 = g2; applyAction(g3, ps2, r); }
+    } else { g3 = g2; playMove(g3, ps2, r); }
+    const st3 = status(g3, ps2);
+    if (st3 === E.RESULT.Checkmate) return g3.wtm === white ? -900000 : 900000;
+    return relScore(g3, white);
+  }
+  function worstPick(g, ps, moves, level) {
+    const white = ps.ctl.w;
+    const bot = new root.ICBot.Bot(Math.min(level, 6));
+    const ranked = bot.worstRank(g, moves, 3);
+    if (ranked.length <= 1) return ranked.length ? ranked[0][0] : null;
+    const top = ranked.slice(0, 4);
+    let best = top[0][0], bs = -Infinity;
+    for (const [m] of top) {
+      const g2 = g.clone(), ps2 = clonePs(ps);
+      playMove(g2, ps2, m);
+      const sc = replyScore(g2, ps2, white, Math.min(level, 4));
+      if (sc > bs) { bs = sc; best = m; }
+    }
+    return best;
+  }
   function botTurn(g, ps, level) {
     const kw = ps.kyoka && ps.kyoka.w !== g.wtm ? ps.kyoka.w : undefined;
     root.ICBot.setFool(kw);
@@ -1425,13 +1594,34 @@
   function botCore(g, ps, level) {
     const white = g.wtm;
     const moves = legalMoves(g, ps);
-    if (controlled(ps, g)) return moves.length ? new root.ICBot.Bot(level).worst(g, moves, 3) : null;
+    if (controlled(ps, g)) return moves.length ? worstPick(g, ps, moves, level) : null;
+    const fm = nextFree(g, ps, white, moves);
+    if (fm) return fm;
+    if (ps.sv && ps.sv.w === white) {
+      const q = sqOfId(g, ps, ps.sv.id);
+      if (q >= 0) {
+        const rs = sandRoutes(g, ps, white, q, ps.sv.left).filter(r => RANK(r.q) === lastRank(white));
+        rs.sort((x, y) => y.caps - x.caps || x.path.length - y.path.length);
+        if (rs.length) {
+          const step = rs[0].path[0], cand = moves.filter(m => m.from === q && m.to === step);
+          const pick = cand.find(m => m.promo === 5) || cand[0];
+          if (pick) return pick;
+        }
+      }
+      return moves.length ? new root.ICBot.Bot(level).choose(g, moves, []) : null;
+    }
     let acts = allActions(g, ps, white).concat(airdropPicks(g, ps, white), stickyPicks(g, ps, white))
-      .filter(a => a.pw !== "sandevistan" || a.last);
+      .filter(a => a.pw !== "sandevistan" || a.last || !moves.length);
     if (acts.length > 24) {
       acts = acts.map(a => [a, g.sq[a.to] ? VAL[ABS(g.sq[a.to])] || 0 : 0]).sort((x, y) => y[1] - x[1]).slice(0, 24).map(x => x[0]);
     }
     const extras = acts.map(a => {
+      if (a.pw === "timestop" || a.pw === "sandevistan") {
+        const sim = simSeq(g, ps, a, white);
+        const st = status(sim.g, sim.ps);
+        const act = Object.assign({}, a, { seq: sim.seq });
+        return { a: act, g: sim.g, bonus: st === E.RESULT.Checkmate ? 900000 : 0 };
+      }
       const g2 = g.clone(), ps2 = clonePs(ps);
       perform(g2, ps2, a, newInfo("power", white));
       flipAfter(g2, white, a);
@@ -1481,7 +1671,7 @@
 
     emptyLoad, normLoad, newState, clonePs, equippedIds, has, anyLoad, usesLeft, cdLeft, avail, whyNot,
     frozenAt, inCheckPw, legalMoves, playMove, applyAction, doPass, actionsFor, allActions, airdropOk, airdropPicks,
-    status, sig, botTurn, purpleLine, ricochetTargets, twoOk, packPs, unpackPs, controlled, stickyPicks, portalOf, npAt, jpSq, hackCfg: CFG, bonusFor,
+    status, sig, botTurn, purpleLine, purpleBeam, ricochetTargets, twoOk, packPs, unpackPs, controlled, stickyPicks, portalOf, npAt, jpSq, hackCfg: CFG, simSeq, planFree, worstPick, bonusFor,
     sameAct(a, b) { return !!a && !!b && a.pw === b.pw && a.from === b.from && a.to === b.to && a.to2 === b.to2 && a.dx === b.dx && a.dy === b.dy; }
   };
 })(typeof window !== "undefined" ? window : globalThis);

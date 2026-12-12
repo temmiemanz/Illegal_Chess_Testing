@@ -1,5 +1,5 @@
 window.ICReveal = (function () {
-  const LV = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4 };
+  const LV = { common: 0, uncommon: 1, rare: 2, epic: 3, legendary: 4, mythic: 4 };
   const SHAKE = [
     { hits: 9, g0: 600, g1: 90, amp: 4, leak: 0, rise: 0, zoom: 0, dust: 4, vol: 0.55 },
     { hits: 12, g0: 580, g1: 70, amp: 5.5, leak: 0, rise: 0, zoom: 0, dust: 5, vol: 0.65 },
@@ -508,6 +508,14 @@ window.ICReveal = (function () {
 
     function reveal() {
       if (revealed) return;
+      if (o.pre) {
+        revealed = true;
+        q(".rvcam").style.display = "none";
+        const p0 = o.pre;
+        o.pre = null;
+        Promise.resolve().then(p0).catch(() => {}).then(() => { revealed = false; reveal(); });
+        return;
+      }
       revealed = true;
       q(".rvcam").style.display = "none";
       root.classList.add("rvdone");

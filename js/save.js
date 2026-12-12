@@ -2,17 +2,36 @@
   "use strict";
   const KEY = "ic_save_v2";
   const DAILY = [
-    { id: "play", text: "Play 3 games", goal: 3, reward: 100 },
-    { id: "win", text: "Win a game", goal: 1, reward: 200 },
-    { id: "cap", text: "Capture 10 pieces", goal: 10, reward: 120 },
-    { id: "learn", text: "Finish a lesson", goal: 1, reward: 160 }
+    { id: "play2", ev: "play", text: "Play 2 games", goal: 2, reward: 80 },
+    { id: "play3", ev: "play", text: "Play 3 games", goal: 3, reward: 110 },
+    { id: "play5", ev: "play", text: "Play 5 games", goal: 5, reward: 180 },
+    { id: "win1", ev: "win", text: "Win a game", goal: 1, reward: 200 },
+    { id: "win2", ev: "win", text: "Win 2 games", goal: 2, reward: 340 },
+    { id: "cap6", ev: "cap", text: "Capture 6 pieces", goal: 6, reward: 80 },
+    { id: "cap10", ev: "cap", text: "Capture 10 pieces", goal: 10, reward: 120 },
+    { id: "cap16", ev: "cap", text: "Capture 16 pieces", goal: 16, reward: 190 },
+    { id: "learn1", ev: "learn", text: "Finish a lesson", goal: 1, reward: 160 },
+    { id: "learn2", ev: "learn", text: "Finish 2 lessons", goal: 2, reward: 300 }
   ];
   const WEEKLY = [
-    { id: "wplay", text: "Play 15 games", goal: 15, reward: 400 },
-    { id: "wwin", text: "Win 5 games", goal: 5, reward: 600 },
-    { id: "wcap", text: "Capture 60 pieces", goal: 60, reward: 500 },
-    { id: "wlearn", text: "Finish 3 lessons", goal: 3, reward: 400 }
+    { id: "wplay10", ev: "play", text: "Play 10 games", goal: 10, reward: 300 },
+    { id: "wplay15", ev: "play", text: "Play 15 games", goal: 15, reward: 420 },
+    { id: "wplay25", ev: "play", text: "Play 25 games", goal: 25, reward: 700 },
+    { id: "wwin3", ev: "win", text: "Win 3 games", goal: 3, reward: 420 },
+    { id: "wwin5", ev: "win", text: "Win 5 games", goal: 5, reward: 650 },
+    { id: "wwin8", ev: "win", text: "Win 8 games", goal: 8, reward: 1000 },
+    { id: "wcap40", ev: "cap", text: "Capture 40 pieces", goal: 40, reward: 380 },
+    { id: "wcap60", ev: "cap", text: "Capture 60 pieces", goal: 60, reward: 520 },
+    { id: "wlearn3", ev: "learn", text: "Finish 3 lessons", goal: 3, reward: 420 },
+    { id: "wlearn5", ev: "learn", text: "Finish 5 lessons", goal: 5, reward: 650 }
   ];
+  const BONUS = { q: { id: "dall", text: "Finish all 3 daily quests", reward: 250 }, w: { id: "wall", text: "Finish all 3 weekly quests", reward: 900 } };
+  function pickQuests(defs) {
+    const byEv = {};
+    defs.forEach(q => { (byEv[q.ev] = byEv[q.ev] || []).push(q.id); });
+    const evs = Object.keys(byEv).sort(() => Math.random() - 0.5).slice(0, 3);
+    return evs.map(e => byEv[e][Math.floor(Math.random() * byEv[e].length)]);
+  }
   const THEMES = [
     { id: "green", name: "Classic Green", price: 0, light: "#eaecd0", dark: "#6f9456" },
     { id: "ocean", name: "Ocean", price: 300, light: "#e3ecf3", dark: "#5f86ad" },
@@ -75,7 +94,8 @@
       owned: { theme: ["green"], title: [], pw: [] },
       eq: { theme: "green", title: "", pw: root.ICPowers.normLoad({}) },
       fresh: { learn: [], inv: [] },
-      elo: { r: 800, n: 0, peak: 800 }
+      elo: { r: 800, n: 0, peak: 800 },
+      bx: 0
     };
   }
   let d = fresh();
@@ -83,6 +103,8 @@
   function roll() {
     if (d.q.day !== dayKey()) d.q = { day: dayKey(), p: {}, c: {} };
     if (d.w.wk !== weekKey()) d.w = { wk: weekKey(), p: {}, c: {} };
+    if (!Array.isArray(d.q.pick) || d.q.pick.some(id => !DAILY.some(x => x.id === id))) { d.q.pick = pickQuests(DAILY); d.q.p = {}; d.q.c = {}; }
+    if (!Array.isArray(d.w.pick) || d.w.pick.some(id => !WEEKLY.some(x => x.id === id))) { d.w.pick = pickQuests(WEEKLY); d.w.p = {}; d.w.c = {}; }
   }
   function grantTitle(achId) {
     const t = TITLES.find(x => x.ach === achId);
@@ -130,14 +152,20 @@
   }
   function bump(ev, n) {
     roll();
-    [[d.q, DAILY, ev], [d.w, WEEKLY, "w" + ev]].forEach(g => {
-      const q = g[1].find(x => x.id === g[2]);
-      if (!q) return;
-      const before = g[0].p[q.id] || 0;
-      if (before >= q.goal) return;
-      const after = Math.min(q.goal, before + n);
-      g[0].p[q.id] = after;
-      if (after >= q.goal) doneSubs.forEach(f => f(q));
+    [[d.q, DAILY, BONUS.q], [d.w, WEEKLY, BONUS.w]].forEach(g => {
+      g[0].pick.forEach(id => {
+        const q = g[1].find(x => x.id === id);
+        if (!q || q.ev !== ev) return;
+        const before = g[0].p[q.id] || 0;
+        if (before >= q.goal) return;
+        const after = Math.min(q.goal, before + n);
+        g[0].p[q.id] = after;
+        if (after >= q.goal) doneSubs.forEach(f => f(q));
+      });
+      if (!g[0].p[g[2].id] && g[0].pick.every(id => (g[0].p[id] || 0) >= g[1].find(x => x.id === id).goal)) {
+        g[0].p[g[2].id] = 1;
+        doneSubs.forEach(f => f(g[2]));
+      }
     });
   }
   function touch() {
@@ -147,9 +175,12 @@
     d.streak.last = t;
   }
   function earn(n) { d.coins += n; d.earned += n; }
-  function list(g, defs) {
+  function list(g, defs, bonus) {
     roll();
-    return defs.map(q => ({ id: q.id, text: q.text, goal: q.goal, reward: q.reward, p: g.p[q.id] || 0, claimed: !!g.c[q.id] }));
+    const rows = g.pick.map(id => defs.find(x => x.id === id)).map(q => ({ id: q.id, text: q.text, goal: q.goal, reward: q.reward, p: g.p[q.id] || 0, claimed: !!g.c[q.id] }));
+    const n = rows.filter(r => r.p >= r.goal).length;
+    rows.push({ id: bonus.id, text: bonus.text, goal: rows.length, reward: bonus.reward, p: n, claimed: !!g.c[bonus.id], bonus: true });
+    return rows;
   }
   function has(kind, id) { return d.owned[kind].indexOf(id) >= 0; }
   function kindList(k) { return k === "theme" ? THEMES : k === "title" ? TITLES : root.ICPowers.LIST.map(p => ({ id: p.id, price: 0, rarity: p.rarity, cat: p.cat })); }
@@ -162,8 +193,8 @@
     onChange: f => changeSubs.push(f),
     onQuestDone: f => doneSubs.push(f),
     onAchieve: f => achSubs.push(f),
-    daily: () => list(d.q, DAILY),
-    weekly: () => list(d.w, WEEKLY),
+    daily: () => list(d.q, DAILY, BONUS.q),
+    weekly: () => list(d.w, WEEKLY, BONUS.w),
     achList: () => ACH.map(a => { const t = TITLES.find(x => x.ach === a.id); return { id: a.id, name: a.name, desc: a.desc, got: !!d.ach[a.id], title: t ? t.name : "" }; }),
     msToReset() {
       const n = new Date();
@@ -203,15 +234,17 @@
     },
     claim(id) {
       roll();
-      const hit = [[d.q, DAILY], [d.w, WEEKLY]].map(g => [g[0], g[1].find(x => x.id === id)]).find(g => g[1]);
-      if (!hit) return 0;
-      const g = hit[0], q = hit[1];
-      if (g.c[id] || (g.p[id] || 0) < q.goal) return 0;
+      const rows = this.daily().concat(this.weekly());
+      const row = rows.find(x => x.id === id);
+      if (!row) return 0;
+      const g = d.q.pick.indexOf(id) >= 0 || id === BONUS.q.id ? d.q : d.w;
+      if (g.c[id] || row.p < row.goal) return 0;
       g.c[id] = true;
-      earn(q.reward);
+      earn(row.reward);
       persist();
-      return q.reward;
+      return row.reward;
     },
+
     has,
     buy(kind, id) {
       const it = find(kind, id);
@@ -222,32 +255,43 @@
       persist();
       return true;
     },
-    openBox(boxId) {
-      const box = BOXES.find(x => x.id === boxId);
-      if (!box || d.coins < box.price) return null;
-      const pool = kindList("pw").filter(t => t.cat === box.cat && !has("pw", t.id));
-      d.coins -= box.price;
-      let res;
-      if (!pool.length) { earn(box.price); res = { kind: "coins", id: String(box.price) }; }
-      else {
-        const per = {};
-        pool.forEach(t => { per[t.rarity] = (per[t.rarity] || 0) + 1; });
-        const wt = t => (box.weights[t.rarity] || 0) / per[t.rarity];
-        const total = pool.reduce((n, t) => n + wt(t), 0);
-        let r = Math.random() * total;
-        let hit = pool[pool.length - 1];
-        for (const t of pool) { r -= wt(t); if (r <= 0) { hit = t; break; } }
-        d.owned.pw.push(hit.id);
-        d.fresh.inv.push(hit.id);
-        d.fresh.learn.push(hit.id);
-        res = { kind: "pw", id: hit.id, rarity: hit.rarity };
-      }
-      persist();
-      return res;
+    boxPrice(boxId) {
+      const box = BOXES.find(x => x.id === boxId) || BOXES[0];
+      return box.base + box.step * (d.bx || 0);
     },
-    boxLeft(boxId) {
-      const box = BOXES.find(x => x.id === boxId);
-      return kindList("pw").filter(t => t.cat === box.cat && !has("pw", t.id)).length;
+    boxOdds(boxId) {
+      const box = BOXES.find(x => x.id === boxId) || BOXES[0];
+      const pool = kindList("pw").filter(t => !has("pw", t.id));
+      const per = {};
+      pool.forEach(t => { per[t.rarity] = (per[t.rarity] || 0) + 1; });
+      const tot = {};
+      kindList("pw").forEach(t => { tot[t.rarity] = (tot[t.rarity] || 0) + 1; });
+      const live = Object.keys(per);
+      const sum = live.reduce((n, r) => n + (box.odds[r] || 1), 0);
+      return root.ICPowers.RARITIES.filter(r => tot[r]).map(r => ({ r, left: per[r] || 0, total: tot[r], pct: per[r] ? Math.round((box.odds[r] || 1) / sum * 1000) / 10 : 0 }));
+    },
+    openBox(boxId) {
+      const box = BOXES.find(x => x.id === boxId) || BOXES[0];
+      const price = this.boxPrice(box.id);
+      const pool = kindList("pw").filter(t => !has("pw", t.id));
+      if (!pool.length || d.coins < price) return null;
+      d.coins -= price;
+      d.bx = (d.bx || 0) + 1;
+      const per = {};
+      pool.forEach(t => { per[t.rarity] = (per[t.rarity] || 0) + 1; });
+      const wt = t => (box.odds[t.rarity] || 1) / per[t.rarity];
+      const total = pool.reduce((n, t) => n + wt(t), 0);
+      let r = Math.random() * total;
+      let hit = pool[pool.length - 1];
+      for (const t of pool) { r -= wt(t); if (r <= 0) { hit = t; break; } }
+      d.owned.pw.push(hit.id);
+      d.fresh.inv.push(hit.id);
+      d.fresh.learn.push(hit.id);
+      persist();
+      return { kind: "pw", id: hit.id, rarity: hit.rarity };
+    },
+    boxLeft() {
+      return kindList("pw").filter(t => !has("pw", t.id)).length;
     },
     devCoins(n) { d.coins = Math.max(0, Math.floor(n) || 0); persist(); },
     devGiveAll() {

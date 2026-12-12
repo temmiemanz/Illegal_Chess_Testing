@@ -4,7 +4,7 @@
   const OF = E.OF, FILE = E.FILE, RANK = E.RANK, ABS = E.ABS;
 
   const V = window.ICVariants, C = window.ICContent, P = window.ICPowers, Fxp = window.ICPfx;
-  const RCOL = { common: "#b1b1b1", rare: "#4da7e5", epic: "#b259d3", legendary: "#d37841" };
+  const RCOL = { common: "#b1b1b1", rare: "#4da7e5", epic: "#b259d3", legendary: "#d37841", mythic: "#ff3b5c" };
   const ROSTER = C.BOTS.map(b => [b.name, b.rating, b.level]);
   const BOT_ART = C.BOTS.map(b => b.art);
   const GLYPH = { 1: "wp", 2: "wn", 3: "wb", 4: "wr", 5: "wq", 6: "wk" };
@@ -413,7 +413,7 @@
   }
   function decorate(el, p, frozen) {
     const list = ABS(p) > 6 || (mode === "teach" && !teachPw()) || (p > 0) !== humanWhite ? [] : loadFor(p > 0, ABS(p));
-    const free = !!ps.ts && ABS(p) === 6 && (p > 0 ? 0 : 1) === ps.ts.s;
+    const free = !!ps.ts && ABS(p) <= 6 && !frozen && (p > 0 ? 0 : 1) === ps.ts.s;
     const sg = list.map(x => x.id).join(",") + (frozen ? "|f" : "") + (free ? "|k" : "");
     if (el.dataset.dec === sg) return;
     el.dataset.dec = sg;
@@ -558,7 +558,11 @@
     if (isLive()) {
       ps.drops.forEach(d => { const h = addHl(d.sq, "mark"); h.innerHTML = "<img src='assets/radio.webp?v=30' alt='' draggable='false'>"; });
       if (ps.sticky) [ps.sticky.a, ps.sticky.b].forEach(q => addHl(q, "zip"));
-      if (kcHint) { addHl(kcHint.from, "hint kc"); if (kcHint.to !== kcHint.from) addHl(kcHint.to, "hint kc"); }
+      if (kcHint) {
+        const kq = new Set([kcHint.from, kcHint.to]);
+        (kcHint.seq || []).forEach(s => { kq.add(s.from); kq.add(s.to); });
+        kq.forEach(q => addHl(q, "hint kc"));
+      }
       if (armed) armedMarks().forEach(m => addHl(m[0], m[1]));
     }
     if ((!gameOver || !isLive()) && (isLive() ? P.inCheckPw(st, ps, st.wtm) : E.inCheck(st, st.wtm))) {
@@ -748,9 +752,9 @@
   }
   function showKc(m, r) {
     if (r !== kcReq || !m || !ps.kc || !humanToMove()) return;
-    kcHint = { from: m.from, to: m.to >= 0 ? m.to : m.from, pw: m.pw || "" };
+    kcHint = { from: m.from, to: m.to >= 0 ? m.to : m.from, pw: m.pw || "", seq: m.seq || [] };
     renderHighlights();
-    Fx.toast(m.pw ? "King Crimson: best is " + P.BYID[m.pw].name : "King Crimson: best move shown");
+    Fx.toast(m.pw ? "King Crimson: best is " + P.BYID[m.pw].name + (kcHint.seq.length ? ", then " + kcHint.seq.length + (kcHint.seq.length === 1 ? " move" : " moves") : "") : kcHint.seq.length > 1 ? "King Crimson: best next " + kcHint.seq.length + " moves shown" : "King Crimson: best move shown");
   }
   function afterPly() {
     const g0 = gen;
@@ -780,6 +784,7 @@
       let extra = "";
       if (m.pw === "purple") extra = ". " + info.removed.length + (info.removed.length === 1 ? " piece" : " pieces") + " erased";
       else if (m.pw === "timestop") extra = ". The World stops time. Only the king can move for 5 turns";
+      else if (m.pw === "sandevistan") extra = ". Time stops. This pawn can move up to 4 times";
       else if (m.pw === "tower") extra = ". A tower rises on " + E.sqName(Math.min(m.from, m.to)) + " and nearby";
       else if (m.pw === "elephant") extra = ". An elephant appears";
       else if (m.pw === "mahoraga") extra = ". Mahoraga takes the queen's place";
@@ -856,11 +861,11 @@
     const out = [], a = armed;
     if (a.aim === "target") a.acts.forEach(x => out.push([x.to, game.sq[x.to] !== 0 ? "hit" : "aim"]));
     else if (a.aim === "line") {
-      if (a.pick) P.purpleLine(game, a.pick.from, a.pick.dx, a.pick.dy).forEach(q => out.push([q, "hit"]));
+      if (a.pick) P.purpleBeam(game, a.pick.from, a.pick.dx, a.pick.dy).forEach(q => out.push([q, "hit"]));
       else a.acts.forEach(x => out.push([x.to, "aim"]));
     } else if (a.aim === "two") a.picks.forEach(q => out.push([q, "aim"]));
     else if (a.id === "elephant") P.cells4(a.acts[0].to).forEach(q => out.push([q, "aim"]));
-    else if (a.id === "mahoraga") out.push([a.from, "aim"]);
+    else if (a.id === "mahoraga" || a.id === "sandevistan") out.push([a.from, "aim"]);
     else if (a.id === "advance") {
       const pawn = humanWhite ? 1 : -1, d = humanWhite ? 8 : -8;
       for (let q = 0; q < 64; q++) if (game.sq[q] === pawn && !P.frozenAt(ps, game, q) && game.sq[q + d] === 0) out.push([q, "aim"]);
@@ -912,7 +917,7 @@
     }
     if (act) applyHuman(act);
   }
-  const NOW_TEXT = { advance: "Advance: every pawn that can step forward will.", timestop: "The World: freeze everything? Only your king can move, for 5 moves.", elephant: "Elephant: summon it on the marked 2x2?", mahoraga: "Summon Mahoraga? Your queen is replaced. It hunts ANY piece.",
+  const NOW_TEXT = { advance: "Advance: every pawn that can step forward will.", timestop: "The World: freeze everything? Only your king can move, for 5 moves.", sandevistan: "Sandevistan: stop time? Only this pawn moves, up to 4 times. Reach the last rank or it dies.", elephant: "Elephant: summon it on the marked 2x2?", mahoraga: "Summon Mahoraga? Your queen is replaced. It hunts ANY piece.",
     kingcrimson: "King Crimson: the best move is shown for 3 turns. It is free and does not use your turn.",
     pplt: "Private Pure Love Train: 50% nothing, 38% a used charge comes back, 12% jackpot. One spin per game.",
     kyoka: "Kyoka Suigetsu: for 3 turns the enemy sees all your pieces as pawns?",
@@ -925,8 +930,7 @@
     thehand: "The Hand: tap a piece in line to pull it in front of your rook.",
     ichimonji: "Ichimonji: tap an enemy you could capture. It becomes a frozen pawn.",
     idletransfig: "Idle Transfiguration: tap an enemy next to your rook to change it.",
-    sandevistan: "Sandevistan: tap where the pawn ends. Reach the last rank or it dies.",
-    netrunning: "Netrunning: tap an enemy in line of sight to hack it." };
+        netrunning: "Netrunning: tap an enemy in line of sight to hack it." };
   function renderBanner() {
     if (!armed || !humanToMove()) { bslot.innerHTML = ""; return; }
     const a = armed, p = P.BYID[a.id];
@@ -975,10 +979,10 @@
   }
   function noTarget(id) {
     return { spearhead: "No enemy in front of this pawn", hypergamy: "No enemy in front of this pawn", advance: "No pawn can step forward", decree: "No enemy next to your king", guard: "No free square next to your king",
-      ricochet: "No bounce shot from here", trample: "No empty square to jump to", cannon: "No piece to jump and capture", purple: "Nothing to aim at", timestop: "Nothing to freeze", bankai: "Needs a pawn that has moved twice",
+      ricochet: "No bounce shot from here", trample: "No empty square to jump to", cannon: "No piece to jump and capture", purple: "Nothing to aim at", timestop: "Your king has no move, so time cannot stop", bankai: "Needs a pawn that has moved twice",
       tower: "No free 2x2 corner next to this rook", elephant: "No free 2x2 spot next to this knight", snail: "Needs a free middle square and an enemy to chase", confession: "No enemy piece you can capture", mahoraga: "Cannot summon here",
       doublehop: "No two-hop path from here", mantis: "No landing square", boogie: "Nothing nearby to swap with", thehand: "No piece in a straight line to pull", ichimonji: "No enemy you could capture",
-      idletransfig: "No enemy next to this rook", sandevistan: "This pawn has no route", netrunning: "No enemy in line of sight", almighty: "Nothing to undo yet", heavensdoor: "They have no move to make" }[id] || "No target";
+      idletransfig: "No enemy next to this rook", sandevistan: "This pawn has no way to run", netrunning: "No enemy in line of sight", almighty: "Nothing to undo, or it would leave them stuck", heavensdoor: "They have no move to make" }[id] || "No target";
   }
   function armPower(id) {
     if (!humanToMove() || selected < 0) return;
@@ -1924,19 +1928,19 @@
   function questHtml(q, i) {
     const done = q.p >= q.goal;
     const lbl = q.claimed ? "Claimed" : done ? "Claim" : q.p + " / " + q.goal;
-    return "<div class='quest" + (done ? " done" : "") + "' style='--i:" + i + "'><div class='qt'>" + q.text + "<span class='qr'><span class='coin'></span>" + q.reward + "</span></div>" +
+    return "<div class='quest" + (done ? " done" : "") + (q.bonus ? " bonus" : "") + "' style='--i:" + i + "'><div class='qt'>" + q.text + "<span class='qr'><span class='coin'></span>" + q.reward + "</span></div>" +
       "<button class='claim' data-id='" + q.id + "'" + (done && !q.claimed ? "" : " disabled") + ">" + lbl + "</button>" +
       "<div class='bar'><i data-w='" + Math.round(100 * q.p / q.goal) + "'></i></div></div>";
   }
   function renderQuests(quiet) {
     const host = document.getElementById("questBody");
     const dq = Save.daily(), wq = Save.weekly(), ach = Save.achList();
-    const doneN = dq.filter(q => q.p >= q.goal).length;
+    const doneN = dq.filter(q => !q.bonus && q.p >= q.goal).length;
     const got = ach.filter(a => a.got).length;
     host.className = quiet === true ? "quiet" : "";
     host.innerHTML =
       "<div class='strip3 stagger'>" +
-        tile(Save.data().streak.n, "day streak") + tile(doneN + " / " + dq.length, "daily quests done") +
+        tile(Save.data().streak.n, "day streak") + tile(doneN + " / " + (dq.length - 1), "daily quests done") +
         tile(fmtTime(Save.msToReset()), "until daily reset", "qReset", true) + tile(got + " / " + ach.length, "achievements") +
       "</div>" +
       "<div class='qcols'>" +
@@ -2010,13 +2014,11 @@
     host.className = quiet === true ? "quiet" : "";
     const coins = Save.data().coins;
     const boxes = Save.boxes.map(bx => {
-      const list = P.LIST.filter(p => p.cat === bx.cat).sort((a, b) => P.RRANK[a.rarity] - P.RRANK[b.rarity]);
-      const found = list.filter(p => Save.has("pw", p.id)).length;
-      const inside = list.map(p => "<span class='inx" + (Save.has("pw", p.id) ? " got" : "") + "' title='" + p.name + " (" + P.RNAME(p.rarity) + " " + (p.kind === "active" ? "Active" : "Passive") + ")'>" + pieceIcon(p) + "</span>").join("");
-      const left = Save.boxLeft(bx.id);
+      const odds = Save.boxOdds(bx.id), price = Save.boxPrice(bx.id), left = Save.boxLeft(bx.id), all = P.LIST.length;
+      const pills = odds.map(o => "<span class='odd" + (o.left ? "" : " done") + "' style='--rc:" + RCOL[o.r] + "'><i class='rp' style='--rc:" + RCOL[o.r] + "'></i><b>" + P.RNAME(o.r) + "</b><em>" + (o.left ? o.pct + "%" : "all found") + "</em><u>" + (o.total - o.left) + "/" + o.total + "</u></span>").join("");
       return "<div class='boxhero'><div class='boxart'>" + crateSvg() + "</div><div class='boxmid'><h3>" + bx.name + "</h3><p>" + bx.blurb + "</p>" +
-        "<div class='inrow'>" + inside + "</div><span class='incount'>" + found + " of " + list.length + " found</span></div>" +
-        "<button class='btn" + (coins >= bx.price && left ? "" : " ghost") + "' data-box='" + bx.id + "'>" + (left ? "Open <span class='coin'></span>" + bx.price : "All found") + "</button></div>";
+        "<div class='oddrow'>" + pills + "</div><span class='incount'>" + (all - left) + " of " + all + " found &middot; each box costs 200 more</span></div>" +
+        "<button class='btn" + (coins >= price && left ? "" : " ghost") + "' data-box='" + bx.id + "'>" + (left ? "Open <span class='coin'></span>" + price : "All found") + "</button></div>";
     }).join("");
     host.innerHTML = "<div class='boxrow stagger'>" + boxes + "</div>" +
       "<h3 class='sub2'>Board themes</h3><div class='shopgrid stagger'>" + Save.themes.filter(t => t.price > 0).map((t, i) => shopCard("theme", t, i)).join("") + "</div>";
@@ -2041,12 +2043,14 @@
   function openBox(id) {
     if (document.getElementById("rv")) return;
     const box = Save.boxes.find(x => x.id === id);
-    if (Save.boxLeft(id) === 0) { Sound.incorrect(); Fx.toast("You already own everything in this box"); return; }
-    if (Save.data().coins < box.price) { Sound.incorrect(); Fx.toast("You need " + box.price + " coins"); return; }
+    if (Save.boxLeft(id) === 0) { Sound.incorrect(); Fx.toast("You already own every power"); return; }
+    const price = Save.boxPrice(id);
+    if (Save.data().coins < price) { Sound.incorrect(); Fx.toast("You need " + price + " coins"); return; }
     const res = Save.openBox(id);
     const t = itemInfo(res);
     ICReveal.preload();
-    ICReveal.play({ rarity: t.rarity || "common", type: t.type || "", color: RCOL[t.rarity] || RCOL.common, name: t.name, flavor: t.flavor || "", sub: t.sub || "", art: t.art || "", html: t.art ? "" : t.html, crate: crateSvg(), onClose: () => renderShop(true) });
+    const cut = res.kind === "pw" && res.rarity === "mythic" && (res.id === "purple" || res.id === "mahoraga");
+    ICReveal.play({ rarity: t.rarity || "common", type: t.type || "", color: RCOL[t.rarity] || RCOL.common, name: t.name, flavor: t.flavor || "", sub: t.sub || "", art: t.art || "", html: t.art ? "" : t.html, crate: crateSvg(), pre: cut ? () => Fxp.intro(res.id) : null, onClose: () => renderShop(true) });
   }
   const ROR = r => P.RRANK[r];
   function gemsOf(list) { return list.length ? "<span class='gems'>" + list.map(gemHtml).join("") + "</span>" : ""; }

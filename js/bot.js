@@ -278,18 +278,23 @@
       return this.history[m.from * 64 + m.to];
     }
     mvv(g, m) { return VALUE[ty(g.sq[m.to])] * 16 - VALUE[ty(g.sq[m.from])]; }
-    worst(g, moves, depth) {
-      this.t0 = Date.now(); this.budget = 400; this.aborted = false; this.path = [posHash(g)];
+    worstRank(g, moves, depth) {
+      this.t0 = Date.now(); this.budget = 700; this.aborted = false; this.path = [posHash(g)];
       this.history.fill(0);
-      let best = null, bs = -INF;
+      const out = [];
       for (const m of moves) {
         g.make(m);
         const sc = this.negamax(g, Math.max(0, depth - 1), -INF, INF, 1);
         g.unmake();
-        if (this.aborted) break;
-        if (sc > bs) { bs = sc; best = m; }
+        if (this.aborted) { this.aborted = false; this.t0 = Date.now(); g.make(m); const q = this.quiescence(g, -INF, INF, 1); g.unmake(); out.push([m, q]); continue; }
+        out.push([m, sc]);
       }
-      return best || moves[0];
+      out.sort((a, b) => b[1] - a[1]);
+      return out;
+    }
+    worst(g, moves, depth) {
+      const r = this.worstRank(g, moves, depth);
+      return r.length ? r[0][0] : moves[0];
     }
     skillPick(scored, margin) {
       if (scored.length === 0) return null;

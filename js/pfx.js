@@ -840,6 +840,76 @@ window.ICPfx = (function () {
     [dark, swirl, swirlA].forEach(s => { if (!s.destroyed) s.destroy(); });
   }
 
+  async function purpleIntro() {
+    if (!enabled()) return;
+    prefetchPurple();
+    await loadOrb();
+    const art = (window.ICPIECES || {}).wq || "";
+    const ov = dom("pfx-pv", "<div class='st'><video muted playsinline preload='auto'><source src='" + PV.mp4 + "' type='video/mp4'><source src='" + PV.webm + "' type='video/webm'></video><img class='qn' alt='' src='" + art + "'></div>");
+    const vid = ov.querySelector("video"), qn = ov.querySelector(".qn");
+    let vOk = !document.hidden;
+    try { vid.muted = true; vid.defaultMuted = true; vid.playsInline = true; vid.setAttribute("webkit-playsinline", ""); vid.controls = false; vid.disablePictureInPicture = true; } catch (e) {}
+    if (vOk) {
+      await new Promise(res => {
+        let done = false;
+        const fin = () => { if (!done) { done = true; res(); } };
+        if (vid.readyState >= 3) return fin();
+        ["canplay", "canplaythrough", "loadeddata"].forEach(n => vid.addEventListener(n, () => { if (vid.readyState >= 3) fin(); }));
+        vid.addEventListener("error", () => { vOk = false; fin(); }, { once: true });
+        vid.querySelectorAll("source").forEach(x => x.addEventListener("error", () => { if (vid.networkState === 3) { vOk = false; fin(); } }));
+        try { vid.load(); } catch (e) {}
+        setTimeout(fin, 5000);
+      });
+      if (vid.readyState < 2) vOk = false;
+    }
+    let skipV = false, audio = null;
+    if (vOk) await loadPA();
+    if (vOk) {
+      requestAnimationFrame(() => ov.classList.add("on"));
+      await wait(0.45);
+      let started = false;
+      const startedP = new Promise(res => { vid.addEventListener("playing", () => { started = true; res(); }, { once: true }); });
+      let pr = null;
+      try { pr = vid.play(); } catch (e) { skipV = true; }
+      if (pr && pr.catch) pr.catch(() => { skipV = true; });
+      await Promise.race([startedP, new Promise(res => setTimeout(res, 3500))]);
+      if (!started || skipV) { skipV = true; try { vid.pause(); } catch (e) {} }
+      if (!skipV) {
+        audio = playPA();
+        if (!audio) SND.pvSeq();
+        const cues = [
+          [0.3, () => qn.classList.add("on")],
+          [4.5, () => { qn.classList.remove("on"); qn.classList.add("gone"); }]
+        ];
+        let ci = 0;
+        const dur = isFinite(vid.duration) && vid.duration > 1 ? vid.duration : 12.9;
+        await new Promise(res => {
+          let fin = false;
+          const done = () => { if (!fin) { fin = true; res(); } };
+          const tick = () => {
+            if (fin) return;
+            const t = vid.currentTime;
+            while (ci < cues.length && t >= cues[ci][0]) { try { cues[ci][1](); } catch (e) {} ci++; }
+            if (vid.ended || t >= dur - 0.03) return done();
+            requestAnimationFrame(tick);
+          };
+          vid.addEventListener("ended", done, { once: true });
+          vid.addEventListener("error", done, { once: true });
+          requestAnimationFrame(tick);
+          setTimeout(done, (dur + 3) * 1000);
+        });
+        while (ci < cues.length) { try { cues[ci][1](); } catch (e) {} ci++; }
+        await wait(2.0);
+      }
+    }
+    if (!vOk || skipV) {
+      try { vid.pause(); } catch (e) {}
+      ov.remove(); qn.style.display = "none";
+    }
+    ov.classList.remove("on");
+    later(() => { try { ov.remove(); } catch (e) {} }, 800);
+    if (vOk && !skipV) await wait(0.45);
+  }
   async function cutscenePurple(m, white, ctx) {
     if (!(await stage())) return;
     const qr = ctx.rect(m.from), q = center(qr), sz = qr.w, line = ctx.line || [], bb = boardBox(ctx);
@@ -1393,6 +1463,7 @@ window.ICPfx = (function () {
       live = [];
       return Promise.race([fn(m, white, ctx), new Promise(r => setTimeout(r, 40000))]).catch(() => {}).then(() => { live = null; });
     },
+    intro(id) { return Promise.race([id === "purple" ? purpleIntro() : id === "mahoraga" ? cutsceneMahoraga() : Promise.resolve(), new Promise(r => setTimeout(r, 40000))]).catch(() => {}); },
     hasPre(id) { return enabled() && (id === "timestop" || id === "purple" || id === "mahoraga" || id === "spearhead" || id === "hypergamy" || id === "cannon"); }
   };
 })();
