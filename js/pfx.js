@@ -255,6 +255,25 @@ window.ICPfx = (function () {
     src.start();
     return src;
   }
+  const EPA = { m4a: "assets/epitaph.m4a?v=31", mp3: "assets/epitaph.mp3?v=31" };
+  let epBuf = null, epTry = null;
+  function loadEP() {
+    if (epBuf) return Promise.resolve(epBuf);
+    if (epTry) return epTry;
+    const c = A();
+    if (!c) return Promise.resolve(null);
+    const get = u => fetch(u).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((res, rej) => { const p = c.decodeAudioData(b, res, rej); if (p && p.catch) p.catch(rej); }));
+    epTry = get(EPA.m4a).catch(() => get(EPA.mp3)).then(b => { epBuf = b; return b; }).catch(() => { epTry = null; return null; });
+    return epTry;
+  }
+  function playEP() {
+    const c = A();
+    if (!c || !epBuf) return;
+    const src = c.createBufferSource(); src.buffer = epBuf;
+    const g = c.createGain(); g.gain.value = 1;
+    src.connect(g); g.connect(c.destination);
+    src.start();
+  }
   function out(n, wet) { n.connect(master); if (wet) { const s = ac.createGain(); s.gain.value = wet; n.connect(s); s.connect(rev); } }
   function osc(type, f0, f1, at, dur, vol, wet, atk) {
     if (!A()) return;
@@ -281,6 +300,418 @@ window.ICPfx = (function () {
     osc("sine", hi ? 2100 : 1500, hi ? 1700 : 1100, 0, 0.05, v, 0.1, 0.002);
     noise("highpass", 5000, 5000, 1, 0, 0.02, v * 0.8, 0, 0.001);
   }
+  const ZS = {
+    open() { for (let i = 0; i < 22; i++) noise("bandpass", 3200 + i * 70, 2800 + i * 70, 5, i * 0.043, 0.03, 0.16, 0.05, 0.002); osc("sawtooth", 260, 900, 0, 0.95, 0.025, 0.1, 0.4); },
+    flap() { noise("lowpass", 2400, 160, 1, 0, 0.4, 0.5, 0.4, 0.01); osc("sine", 110, 38, 0, 0.35, 0.5, 0.3, 0.01); },
+    in() { osc("sine", 820, 90, 0, 0.3, 0.2, 0.3, 0.01); noise("bandpass", 1800, 300, 2, 0, 0.3, 0.12, 0.3, 0.01); },
+    out() { osc("sine", 120, 980, 0, 0.3, 0.2, 0.3, 0.02); noise("bandpass", 300, 2600, 2, 0, 0.3, 0.12, 0.3, 0.02); }
+  };
+  const SLA = ["assets/slotstop.m4a?v=60", "assets/slotstop.mp3?v=60", "assets/slotstop.ogg?v=60"];
+  let slBuf = null, slTry = null;
+  function loadSL() {
+    if (slBuf) return Promise.resolve(slBuf);
+    if (slTry) return slTry;
+    const c = A();
+    if (!c) return Promise.resolve(null);
+    const get = u => fetch(u).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((res, rej) => { const q = c.decodeAudioData(b, res, rej); if (q && q.catch) q.catch(rej); }));
+    slTry = SLA.reduce((pr, u) => pr.catch(() => get(u)), Promise.reject()).then(b => { slBuf = b; return b; }).catch(() => { slTry = null; return null; });
+    return slTry;
+  }
+  const SGA = ["assets/jackpot.m4a?v=70", "assets/jackpot.mp3?v=70"];
+  const SGREF = "rruyrqm8uLbHvNfVsbGwvc/S1uG20PTB4N21t+3C8NzR09nFvM7F2cHPucixyLzMxLrExcvAtcO3utPOz8a/x7arrL27yMS4vsLE07yyw7TB4b3CuLK3rs+qwcLDutK5vbXMzcWmzcrE1c3N2dDY6u/ey8zw98XP5ODZ8cW12uzt2Lu6s8rN1NnDyMHEtq2yvqq6v9Te5q6zvs/NuNvQyMq1p6Obubutuae3z6i5vZnByMflssvozunAt9OyxeLD2d6mzbuqxanaw6vi383Czq7GoMLCxs3Rz8+2yK/ExMqw07/Pr8bD0MXDyMi3u6fLyrbA3bDGwsLMzbizsL+py67A3bu/zbTL1t7MyNTJvMLNuc3Qvse/0srkwLvPw8Lau8jGv7y4zMXItrbLt7TUrc+1wN+5vLqwr7q7vcm1tc3Xw8O7x6+4wbK5wdfe1rXj1svdzMjZ6uG6t+So0+LBm9uwzte7uOi0p77CwrbTz8PKw8jNw6TTytSzytC5oN/Gt8Ctx7u+0cHEycTUvrfVuqWzmMK9stbcycW/tLex2MTtx8ri4dLQyuDkt9TZ5ujH4uPZ1NXOx9f47de/0sLSx9W8353Kt7rE48vGvLXa0qa4zdPCqsvCssbGv8/FzcWurLifwb+tuq69xq/Ovsm5sLquvMLLt729s73B283G37TCydbVv8/Lyb/Mv8q/2tPMztSw4MjNz97K0bXXzMXFyMLQsMekyta5z87K1sjGwtHQ1bDFtsK9wsHFwtHP2N3X47POvrvnytLIyNrTz9yrzL670bDRxq6P07Tbssbbvc2srbe2zta8jtPdwMLNqazFuLXFzczO277O3K7T093vudPOp+TEuNba3vPX3rnGrcLN18y2xt202M/hwb66v9ezmrLAtdi3qb2+ssm2x8nT4tXM0NnDoq3CyN3P5tXQwd7RxcSlzsLIwtfGw9DDuMK+0dTJ0tvZ3c3R5tDf2+Hd3djG6tTX29HUwM3Y3tHJwc3a48vdu8ngwNTN29XRt8TbzNXO0NjSwtG/z8/UzNTXzNnDy9rNwNHMzbTXvsbUy9G4xNTGvczXxMrCxrfR0L3RucrAv9S30M3BvcfbrsjVycy22bfTytXI1tPN0NrX1NXA1dnX2LvQvtzN1djE0rfNveHgtOGy1cjL27m6wNHMvMC+uci2wsLFnozEybmotLKeuK23m6qelrLBu5Wns5CRor+cmKq7odCirpGkoJ+ijainhH6foHC4ta2tk56lwpeXs6ibl6aZhqeOo42Ujo2vkpCYnbiAva6Fp4rFpLm4npieraajxqOetrTDksegiIqHgZyRl5F6p6aMq32WrZzLjb69kZ6Qu6p9bIa6o9K/iLejuKSco9i21trDz7nL7M3No8nJx8mrydK5qrzE0r+wztjCxryhnMrNuc7JwczUxsfTqKewybvE0qXKu7W5x9W/zMHQv7W+z9XPzMfExaq1r8q0r6bFs8CovcOxms3Lw8i7vKvOysO20MLCxs7Huc/GzsbLvca+xr+uxL7Tx8DBusLDtr6+vcTA1NC/y73Hw7zJxqq8uL+xxKS7ubrCzL2aycqjubbBss3DtrfAu4vDsrepvMeqsb7MmbistKe10p7NuMio19auurrRsLe5xc58wru9pLW2ip6Rl5GBiZ6EhI6PspG8qca7zc/D0q3Rtcy4rbmPvazItr69vMCysqWRh4iFgn9xd36Qln2feJp+cW1ifmllWXJ+c4OCh2ycgo12pW59g2t9XHCFhmqMn2uTa3ZjcYd3oIufhq6ao568uMvVvcnYwcnF3Mixx8rP1dnaxbbP3MbC3drkrNbh4dTHw9bc0MvL4cvc3MXM09fEtdTmxNXb0NXc1Lue1ODRycTP1NrOvcPb4N7AxdLR5NLOxtbU4MrA4eXpvcvg6snUz+TUztKx29nDxa7A3sy/ydPV1cDSzN3cxcPT1ru9wL7I1cKcxNrNxL+30sfVvrTN3NSsx9XP0t63ztfUzLja3qDg08XR4du6xdLG2u++xsfrzrq0687Ev87b1cTDoba9wdbIm8aj2t/Fs8+6y7DHy/jl4Mvg8/Xur7fAu6Xf7q20oM26ubXbztmu1p/E383rw9a838Ch2MW9vuTa1fb+/M7f/P/x6NC/3fT53bGLt5Oa4eC9iLGyfn12s7Z5w+rlxnO11NvIxNvYyJ7c3rNrZ5iiiJOlnouz1MfG1MLcttnN0LTP1OLc0u3J4eXI7OXU8+XQ3dHducPa4c7Z37XaxrnP3ua7xrLEurrCwMbGzs3Jt6XQrqG8tcfHqtW5wde72726wM3WyNDEzMjUzNrQ2rPNyMrMzKa3vrqpyb69yb3HvsfEprmmq6/Ays3Bybi1rrzFqsPIvrvEvbTGls/Mpb7RysC7ucbNwKnHs7K2vs/LutGyxd3a1qLNyM2/qsytydHTz7SqzMPSvui4xdy4y8PRxb3Itsfkz8m4zM3HudHIsLe2xePEs8Kss8bOxte8t9HAr7a2rLa7vM6snbSyvqWnuKbAztjM2Mipxdiuvci5vJS33s/JsOPMtMbZ19GmscKkv6+W0Km9vNGtuMvFyKDNw6O0rseys7amtcWzqMOlp7izvbDMxqSptM2hv8C+t7vMyNjd09rNxdW/2efsu9XU3cvf49PS087h7cvhw9E=";
+  const SGMAX = 5.178434012058192, HITS = [1.030, 1.3425, 1.655];
+  const FULL = 0.42, BG = 0.1, CH_END = 28, FADE_BG = 10, LS = 60, XF = 0.8, LAG = 0.03;
+  let sgBuf = null, sgTry = null, sgAdj = 0, sg = null, sgId = 0;
+  function sgLag(buf) {
+    const d = buf.getChannelData(0), sr = buf.sampleRate, n = 2000, e = new Float64Array(n);
+    for (let b = 0; b < n; b++) {
+      const a = Math.round(b * sr / 1000), c = Math.min(d.length, Math.round((b + 1) * sr / 1000));
+      let s = 0; for (let i = a; i < c; i++) s += Math.abs(d[i]);
+      e[b] = c > a ? Math.log(1 + 200 * s / (c - a)) / SGMAX * 255 : 0;
+    }
+    const raw = atob(SGREF), r = new Float64Array(n);
+    let mr = 0, me = 0;
+    for (let i = 0; i < n; i++) { r[i] = raw.charCodeAt(i); mr += r[i]; me += e[i]; }
+    mr /= n; me /= n;
+    let best = -Infinity, bl = 0;
+    for (let L = -80; L <= 80; L++) {
+      let s = 0;
+      if (L >= 0) for (let i = 0; i < n - L; i++) s += (r[i] - mr) * (e[i + L] - me);
+      else for (let i = -L; i < n; i++) s += (r[i] - mr) * (e[i + L] - me);
+      if (s > best) { best = s; bl = L; }
+    }
+    return bl / 1000;
+  }
+  function loadSG() {
+    if (sgBuf) return Promise.resolve(sgBuf);
+    if (sgTry) return sgTry;
+    const c = A();
+    if (!c) return Promise.resolve(null);
+    const get = u => fetch(u).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((res, rej) => { const q = c.decodeAudioData(b, res, rej); if (q && q.catch) q.catch(rej); }));
+    sgTry = SGA.reduce((pr, u) => pr.catch(() => get(u)), Promise.reject()).then(b => { sgBuf = b; try { sgAdj = sgLag(b); } catch (e) { sgAdj = 0; } return b; }).catch(() => { sgTry = null; return null; });
+    return sgTry;
+  }
+  function sgSpawn(c, id, when, off, fadeIn) {
+    if (!sg || sg.id !== id) return;
+    const end = sgBuf.duration - 0.05, len = end - off;
+    const s = c.createBufferSource(); s.buffer = sgBuf;
+    const g = c.createGain(); s.connect(g); g.connect(sg.bus);
+    if (fadeIn) { g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(1, when + XF); } else g.gain.setValueAtTime(1, when);
+    g.gain.setValueAtTime(1, when + len - XF); g.gain.linearRampToValueAtTime(0, when + len);
+    s.start(when, off); s.stop(when + len + 0.05);
+    sg.nodes.push(s, g); sg.segs.push({ when, off });
+    const nextWhen = when + len - XF;
+    sg.timer = setTimeout(() => sgSpawn(c, id, nextWhen, LS, true), Math.max(0, (nextWhen - c.currentTime - 3) * 1000));
+  }
+  const BP = 0.3125;
+  function mkBolt(R, W, H) {
+    const pk = Math.random();
+    let x0, y0, nx, ny;
+    if (pk < 0.5) { x0 = R.left + Math.random() * R.width; y0 = R.top; nx = (Math.random() - 0.5) * 0.9; ny = -1; }
+    else if (pk < 0.75) { x0 = R.left; y0 = R.top + Math.random() * R.height * 0.8; nx = -1; ny = -0.3 - Math.random() * 0.6; }
+    else { x0 = R.right; y0 = R.top + Math.random() * R.height * 0.8; nx = 1; ny = -0.3 - Math.random() * 0.6; }
+    const L = Math.min(Math.hypot(W, H) * 0.5, 260 + Math.random() * 420), nl = Math.hypot(nx, ny);
+    const x1 = x0 + nx / nl * L, y1 = y0 + ny / nl * L;
+    const seg = (ax, ay, bx, by, d, out) => {
+      if (d === 0) { out.push([ax, ay, bx, by]); return; }
+      const mx = (ax + bx) / 2, my = (ay + by) / 2, l = Math.hypot(bx - ax, by - ay);
+      const o = (Math.random() - 0.5) * l * 0.36, qx = -(by - ay) / l, qy = (bx - ax) / l;
+      seg(ax, ay, mx + qx * o, my + qy * o, d - 1, out); seg(mx + qx * o, my + qy * o, bx, by, d - 1, out);
+    };
+    const main = []; seg(x0, y0, x1, y1, 6, main);
+    const br = [];
+    for (let i = 0; i < 3; i++) {
+      const s = main[(6 + Math.random() * (main.length - 12)) | 0], sx = s[2], sy = s[3];
+      const ang = Math.atan2(ny, nx) + (Math.random() - 0.5) * 2.2, bl = L * (0.2 + Math.random() * 0.3);
+      const o = []; seg(sx, sy, sx + Math.cos(ang) * bl, sy + Math.sin(ang) * bl, 4, o); br.push(o);
+    }
+    return { main, br, t: 0 };
+  }
+  function mkBloom() {
+    const a = document.createElement("canvas"), b = document.createElement("canvas");
+    const ac2 = a.getContext("2d"), bc = b.getContext("2d");
+    return (cv, cx, I, env, R) => {
+      const w = cv.width, h = cv.height, aw = Math.max(2, w >> 2), ah = Math.max(2, h >> 2), bw = Math.max(2, w >> 3), bh = Math.max(2, h >> 3);
+      if (a.width !== aw || a.height !== ah) { a.width = aw; a.height = ah; b.width = bw; b.height = bh; }
+      ac2.globalCompositeOperation = "copy"; ac2.drawImage(cv, 0, 0, aw, ah);
+      bc.globalCompositeOperation = "copy"; bc.drawImage(a, 0, 0, bw, bh);
+      cx.setTransform(1, 0, 0, 1, 0, 0);
+      cx.globalCompositeOperation = "lighter";
+      cx.save();
+      if (R) { const s = w / innerWidth; cx.beginPath(); cx.rect(0, 0, w, h); cx.rect(R.left * s, R.top * s, R.width * s, R.height * s); cx.clip("evenodd"); }
+      cx.globalAlpha = Math.min(1, 0.3 + 0.3 * I + 0.2 * env);
+      cx.drawImage(a, 0, 0, w, h);
+      cx.globalAlpha = Math.min(1, 0.35 + 0.4 * I + 0.3 * env);
+      cx.drawImage(b, 0, 0, w, h);
+      cx.restore();
+    };
+  }
+  function mkFx() {
+    const cv = document.createElement("canvas");
+    cv.id = "jpfx";
+    cv.style.cssText = "position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:9000";
+    document.body.appendChild(cv);
+    const cx = cv.getContext("2d");
+    const sp = [], bolts = [], fp = [];
+    let fa = 0;
+    const bl = mkBloom();
+    const FS = [];
+    for (let i = 0; i < 20; i++) {
+      const u = i / 19, c = document.createElement("canvas"); c.width = c.height = 64;
+      const g = c.getContext("2d"), r = u < 0.06 ? [190, 255, 220] : u < 0.5 ? [90 - (u - 0.12) * 150, 255, 140 - (u - 0.12) * 150] : [30, 200 - (u - 0.5) * 240, 80 - (u - 0.5) * 100];
+      const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, "rgba(" + r.map(Math.round).join(",") + ",.8)"); gr.addColorStop(0.35, "rgba(" + r.map(Math.round).join(",") + ",.4)"); gr.addColorStop(1, "rgba(" + r.map(Math.round).join(",") + ",0)");
+      g.fillStyle = gr; g.fillRect(0, 0, 64, 64); FS.push(c);
+    }
+    let lt = performance.now(), W = 0, H = 0, dpr = 1;
+    const hs = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+    const COL = [[70, 245, 150], [235, 255, 245], [110, 190, 255], [70, 245, 150]];
+    const fit = () => { dpr = Math.min(1.5, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); };
+    fit();
+    return {
+      draw(R, k, env, lv, nb, age, I) {
+        if (W !== innerWidth || H !== innerHeight) fit();
+        const now = performance.now(), dt = Math.min(0.05, (now - lt) / 1000); lt = now;
+        cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cx.globalCompositeOperation = "source-over";
+        cx.clearRect(0, 0, W, H);
+        cx.globalCompositeOperation = "lighter";
+        const s = R.width / 8, down = k % 4 === 3, bx = R.left + R.width / 2, by = R.top + R.height / 2;
+        if (nb && lv > 0.3) {
+          const n = 1 + (I > 0.5 ? 1 : 0) + (down ? 1 : 0);
+          for (let b = 0; b < n; b++) bolts.push(mkBolt(R, W, H));
+        }
+        if (nb && lv > 0.3) {
+          const n = Math.round((down ? 26 : 9) * lv);
+          for (let i = 0; i < n; i++) {
+            const c = COL[(Math.random() * COL.length) | 0];
+            sp.push({ x: R.left + Math.random() * R.width, y: R.bottom - Math.random() * s * 0.6, vx: (Math.random() - 0.5) * 70, vy: -(170 + Math.random() * 280), l: 0, L: 0.7 + Math.random() * 0.5, w: 1.6 + Math.random() * 2, c });
+          }
+        }
+        if (bolts.length) {
+          cx.save();
+          cx.beginPath(); cx.rect(0, 0, W, H); cx.rect(R.left, R.top, R.width, R.height); cx.clip("evenodd");
+          for (let i = bolts.length - 1; i >= 0; i--) {
+            const b = bolts[i]; b.t += dt;
+            if (b.t > 0.26) { bolts.splice(i, 1); continue; }
+            const a = Math.pow(1 - b.t / 0.26, 1.4) * (0.65 + 0.35 * Math.random()) * Math.min(1, lv * 1.4);
+            cx.fillStyle = "rgba(120,255,185," + (0.07 * a).toFixed(3) + ")"; cx.fillRect(0, 0, W, H);
+            const draw = (list, wd, al) => {
+              cx.lineWidth = wd; cx.lineCap = "round"; cx.lineJoin = "round";
+              cx.beginPath();
+              for (const s of list) { cx.moveTo(s[0], s[1]); cx.lineTo(s[2], s[3]); }
+              cx.stroke();
+            };
+            const all = [b.main].concat(b.br);
+            cx.strokeStyle = "rgba(70,245,150," + (0.3 * a).toFixed(3) + ")";
+            all.forEach((l, j) => draw(l, j ? 12 : 22));
+            cx.strokeStyle = "rgba(170,255,210," + (0.6 * a).toFixed(3) + ")";
+            all.forEach((l, j) => draw(l, j ? 4 : 7));
+            cx.strokeStyle = "rgba(255,255,255," + a.toFixed(3) + ")";
+            all.forEach((l, j) => draw(l, j ? 1.4 : 2.6));
+          }
+          cx.restore();
+        }
+        const fireOn = lv > 0.12;
+        if (fireOn) {
+          const rate = (200 + 1250 * I) * (1 + 1.2 * env) * dt;
+          fa += rate;
+          const spd = 520 + 1500 * I;
+          while (fa >= 1) {
+            fa -= 1;
+            const pk = Math.random(), tw = Math.random();
+            let x, y, nx, ny;
+            if (pk < 0.5) { x = R.left + tw * R.width; y = R.top + 4; nx = (Math.random() - 0.5) * 0.5; ny = -1; }
+            else if (pk < 0.75) { x = R.left + 4; y = R.top + tw * R.height; nx = -0.85; ny = -0.55; }
+            else if (pk < 0.95) { x = R.right - 4; y = R.top + tw * R.height; nx = 0.85; ny = -0.55; }
+            else { x = R.left + tw * R.width; y = R.bottom - 4; nx = (tw < 0.5 ? -1 : 1) * 0.9; ny = 0.15; }
+            const v = spd * (0.5 + Math.random() * 0.9);
+            fp.push({ x, y, vx: nx * v, vy: ny * v - (150 + 500 * I) * Math.random(), l: 0, L: 0.3 + Math.random() * 0.55, s: 18 + Math.random() * (22 + 36 * I), ph: Math.random() * 6.2832 });
+          }
+        }
+        cx.save();
+        cx.beginPath(); cx.rect(0, 0, W, H); cx.rect(R.left, R.top, R.width, R.height); cx.clip("evenodd");
+        for (let i = fp.length - 1; i >= 0; i--) {
+          const q = fp[i]; q.l += dt;
+          if (q.l >= q.L) { fp.splice(i, 1); continue; }
+          const u = q.l / q.L;
+          q.vx += Math.sin(q.ph + q.l * 14 + q.y * 0.02) * 900 * dt; q.vy -= (300 + 900 * I) * dt;
+          q.x += q.vx * dt; q.y += q.vy * dt;
+          const sz = q.s * (0.55 + 0.7 * Math.sin(Math.min(1, u * 1.15) * 2.4)) * (1 - u * 0.55), idx = Math.min(FS.length - 1, (u * FS.length) | 0);
+          cx.globalAlpha = Math.min(1, (1 - u) * (0.3 + 0.7 * Math.min(1, lv * 1.5))) * 0.26;
+          const spv = Math.hypot(q.vx, q.vy), st = 1 + Math.min(5, spv / 260), an = Math.atan2(q.vy, q.vx);
+          cx.save(); cx.translate(q.x, q.y); cx.rotate(an);
+          cx.drawImage(FS[idx], -sz * st, -sz, sz * 2 * st, sz * 2);
+          cx.restore();
+        }
+        cx.globalAlpha = 1;
+        cx.restore();
+        if (fp.length > 1700) fp.splice(0, fp.length - 1700);
+        if (env > 0.02 && lv > 0.25) {
+          cx.fillStyle = "rgba(90,255,160," + (0.34 * env * lv).toFixed(3) + ")";
+          for (let j = 0; j < 6; j++) {
+            const q = (hs(k * 7 + j) * 64) | 0;
+            cx.fillRect(R.left + (q % 8) * s, R.top + (q >> 3) * s, s, s);
+          }
+          if (down) {
+            cx.fillStyle = "rgba(235,255,245," + (0.12 * env * lv).toFixed(3) + ")";
+            const par = (k >> 2) & 1;
+            for (let q = 0; q < 64; q++) if (((q % 8) + (q >> 3)) % 2 === par) cx.fillRect(R.left + (q % 8) * s, R.top + (q >> 3) * s, s, s);
+          }
+        }
+        for (let i = sp.length - 1; i >= 0; i--) {
+          const q = sp[i]; q.l += dt;
+          if (q.l >= q.L) { sp.splice(i, 1); continue; }
+          q.x += q.vx * dt; q.y += q.vy * dt; q.vy *= 1 - 1.4 * dt;
+          const a = (1 - q.l / q.L) * Math.min(1, lv * 1.4);
+          cx.strokeStyle = "rgba(" + q.c[0] + "," + q.c[1] + "," + q.c[2] + "," + a.toFixed(3) + ")";
+          cx.lineWidth = q.w; cx.lineCap = "round";
+          cx.beginPath(); cx.moveTo(q.x, q.y); cx.lineTo(q.x - q.vx * 0.05, q.y - q.vy * 0.05); cx.stroke();
+        }
+        if (sp.length > 300) sp.splice(0, sp.length - 300);
+        bl(cv, cx, I, env, R);
+      },
+      kill() { cv.remove(); }
+    };
+  }
+  function mkBack() {
+    const cv = document.createElement("canvas");
+    cv.id = "jpbk";
+    cv.style.cssText = "position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:-1";
+    document.body.insertBefore(cv, document.body.firstChild);
+    const cx = cv.getContext("2d");
+    const st = [];
+    const bl = mkBloom();
+    let W = 0, H = 0, dpr = 1, T = 0;
+    const COL = [[60, 235, 130], [60, 235, 130], [215, 255, 235], [90, 175, 255]];
+    const fit = () => { dpr = Math.min(1.5, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); };
+    fit();
+    const mk = (R, far) => ({ a: Math.random() * 6.2832, r: far ? Math.random() * Math.hypot(W, H) * 0.6 : Math.random() * R.width * 0.45, v: 0.6 + Math.random() * 0.8, ph: Math.random() * 6.2832, L: 0.6 + Math.random() * 0.8, w: 0.7 + Math.random() * 1.3, c: COL[(Math.random() * COL.length) | 0], f: 0.7 + Math.random() * 0.6 });
+    return {
+      draw(R, I, env, dt) {
+        if (W !== innerWidth || H !== innerHeight) fit();
+        T += dt;
+        cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cx.globalCompositeOperation = "source-over";
+        cx.clearRect(0, 0, W, H);
+        cx.globalCompositeOperation = "lighter";
+        const bx = R.left + R.width / 2, by = R.top + R.height / 2, mr = Math.hypot(W, H) * 0.62;
+        const hr = R.width * (0.62 + 0.9 * I), hg = cx.createRadialGradient(bx, by, R.width * 0.45, bx, by, hr);
+        hg.addColorStop(0, "rgba(70,245,150," + (0.5 * I * (0.7 + 0.8 * env)).toFixed(3) + ")"); hg.addColorStop(0.5, "rgba(70,245,150," + (0.2 * I).toFixed(3) + ")"); hg.addColorStop(1, "rgba(70,245,150,0)");
+        cx.fillStyle = hg; cx.fillRect(0, 0, W, H);
+        const sx = bx, sy = by, rl = Math.hypot(W, H) * 0.7;
+        const ra = (0.07 + 0.2 * I) * (0.75 + 0.9 * env);
+        for (let i = 0; i < 11; i++) {
+          const fa = T * 0.12 + i * Math.PI * 2 / 11 + Math.sin(T * 0.5 + i * 1.7) * 0.05, wd = 0.05 + 0.045 * ((i * 7) % 5) / 4;
+          const fl = 0.55 + 0.45 * Math.sin(T * 1.9 + i * 2.3), al = ra * (0.5 + 0.5 * fl);
+          const rg = cx.createRadialGradient(sx, sy, 0, sx, sy, rl);
+          rg.addColorStop(0, "rgba(210,255,232," + al.toFixed(3) + ")"); rg.addColorStop(0.55, "rgba(120,250,180," + (al * 0.5).toFixed(3) + ")"); rg.addColorStop(1, "rgba(80,245,150,0)");
+          cx.fillStyle = rg;
+          cx.beginPath(); cx.moveTo(sx, sy);
+          cx.lineTo(sx + Math.cos(fa - wd) * rl, sy + Math.sin(fa - wd) * rl);
+          cx.lineTo(sx + Math.cos(fa + wd) * rl, sy + Math.sin(fa + wd) * rl);
+          cx.closePath(); cx.fill();
+        }
+        const want = Math.round(70 + 150 * I);
+        while (st.length < want) st.push(mk(R, st.length < 8));
+        if (st.length > want + 4) st.length = want + 4;
+        const spd = 1500 + 4300 * I, len = 260 + 900 * I, A = 0.18 + 0.6 * I, N = 12;
+        for (let i = 0; i < st.length; i++) {
+          const q = st[i];
+          q.r += spd * q.v * (1 + 2.6 * env) * dt;
+          if (q.r - len * q.L > mr) { st[i] = mk(R, false); continue; }
+          const hl = len * q.L, c = q.c;
+          let px = 0, py = 0;
+          for (let j = 0; j <= N; j++) {
+            const rho = q.r - hl * (1 - j / N);
+            if (rho < 0) { px = 0; continue; }
+            const ang = q.a + 0.17 * Math.sin(rho / (260 * q.f) + q.ph + T * 1.6) * Math.min(1, rho / (mr * 0.4));
+            const x = bx + Math.cos(ang) * rho, y = by + Math.sin(ang) * rho;
+            if (px) {
+              const t = j / N, al = A * t * t * (0.6 + 0.8 * env);
+              cx.strokeStyle = "rgba(" + c[0] + "," + c[1] + "," + c[2] + "," + (al * 0.42).toFixed(3) + ")";
+              cx.lineWidth = (12 + 26 * I) * q.w * (0.2 + 0.8 * t); cx.lineCap = "round";
+              cx.beginPath(); cx.moveTo(px, py); cx.lineTo(x, y); cx.stroke();
+              cx.strokeStyle = "rgba(" + Math.min(255, c[0] + 90) + "," + Math.min(255, c[1] + 20) + "," + Math.min(255, c[2] + 90) + "," + Math.min(1, al * 1.5).toFixed(3) + ")";
+              cx.lineWidth = (2 + 3.5 * I) * q.w * (0.25 + 0.75 * t);
+              cx.beginPath(); cx.moveTo(px, py); cx.lineTo(x, y); cx.stroke();
+            }
+            px = x; py = y;
+          }
+        }
+        bl(cv, cx, I, env);
+      },
+      kill() { cv.remove(); }
+    };
+  }
+  function pulseStart(c, o) {
+    const old = document.getElementById("jpv");
+    if (old) old.remove();
+    const el = document.createElement("div");
+    el.id = "jpv";
+    document.body.insertBefore(el, document.body.firstChild);
+    const board = document.getElementById("board");
+    const an = c.createAnalyser(); an.fftSize = 512;
+    const z = c.createGain(); z.gain.value = 0;
+    o.bus.connect(an); an.connect(z); z.connect(c.destination);
+    const buf = new Float32Array(an.fftSize);
+    const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let sm = 0, last = -1e9;
+    const fx = calm ? null : mkFx();
+    const bk = calm ? null : mkBack();
+    let bt = performance.now();
+    const B0 = HITS[0] + sgAdj;
+    const frame = () => {
+      if (o.dead) {
+        el.remove(); if (fx) fx.kill(); if (bk) bk.kill(); if (board) board.style.boxShadow = "";
+        try { an.disconnect(); z.disconnect(); } catch (e) {}
+        return;
+      }
+      const ct = c.currentTime - (c.outputLatency || 0);
+      let seg = null;
+      for (let i = 0; i < o.segs.length; i++) if (o.segs[i].when <= ct) seg = o.segs[i];
+      an.getFloatTimeDomainData(buf);
+      let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+      const rms = Math.sqrt(s / buf.length);
+      sm += (rms - sm) * (rms > sm ? 0.5 : 0.1);
+      const lv = Math.min(1, Math.pow(sm / 0.12, 0.7));
+      let env = 0, kk = 0, nb = false, ag = 1, tbv = -1;
+      const el0 = o.segs.length ? Math.max(0, ct - o.segs[0].when) : 0;
+      const ramp = 0.4 + 0.6 * Math.min(1, el0 / 10);
+      if (seg) {
+        const p = seg.off + (ct - seg.when);
+        if (p >= B0 - 0.02) {
+          const k = Math.floor((p - B0) / BP + 0.0001), age = p - (B0 + k * BP);
+          kk = k; ag = age; tbv = (p - B0) / BP;
+          env = Math.exp(-age / 0.11) * (k % 4 === 3 ? 1 : 0.7);
+          if (k !== last) {
+            last = k; nb = true;
+            if (!calm && lv > 0.3) {
+              const sh = document.querySelector(".shell");
+              const a = (1 + 1.6 * Math.min(1, el0 / 10)) * Math.min(1, (lv - 0.3) / 0.6);
+              if (sh && sh.animate) sh.animate([{ transform: "translate(0,0)" }, { transform: "translate(" + (k % 4 ? -a : a) + "px," + (k % 4 ? a * 0.5 : -a * 0.5) + "px)" }, { transform: "translate(0,0)" }], { duration: 150, easing: "ease-out" });
+            }
+          }
+        }
+      }
+      const g = lv * (0.14 + 0.86 * env);
+      if (board) {
+        const R = board.getBoundingClientRect();
+        el.style.setProperty("--bx", (R.left + R.width / 2) + "px");
+        el.style.setProperty("--by", (R.top + R.height / 2) + "px");
+        const nw = performance.now(), dt0 = Math.min(0.05, (nw - bt) / 1000); bt = nw;
+        if (bk) bk.draw(R, ramp * Math.min(1, lv * 1.3), env, dt0);
+        const iv = ramp * Math.min(1, lv * 1.3);
+        if (fx) fx.draw(R, kk, env, lv, nb, ag, iv);
+        board.style.boxShadow = "0 0 " + (10 + 34 * g) + "px " + (1 + 5 * g) + "px rgba(60,235,140," + (0.5 * g).toFixed(3) + "), 0 0 " + (6 + 10 * g) + "px rgba(235,255,245," + (0.3 * g).toFixed(3) + ")";
+      }
+      el.style.opacity = g.toFixed(3);
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
+  function sgStart(c, Ts) {
+    sgStop();
+    const id = ++sgId, bus = c.createGain();
+    bus.connect(c.destination);
+    bus.gain.setValueAtTime(0, Ts); bus.gain.linearRampToValueAtTime(FULL, Ts + 0.3);
+    bus.gain.setValueAtTime(FULL, Ts + CH_END); bus.gain.linearRampToValueAtTime(BG, Ts + CH_END + FADE_BG);
+    sg = { id, bus, nodes: [], timer: 0, segs: [], dead: false };
+    sgSpawn(c, id, Ts, 0, false);
+    pulseStart(c, sg);
+  }
+  function sgStop() {
+    if (!sg) return;
+    const o = sg; sg = null;
+    clearTimeout(o.timer);
+    try { const t = ac.currentTime; o.bus.gain.cancelScheduledValues(t); o.bus.gain.setValueAtTime(o.bus.gain.value, t); o.bus.gain.linearRampToValueAtTime(0, t + 1.2); } catch (e) {}
+    setTimeout(() => { o.dead = true; o.nodes.forEach(n => { try { if (n.stop) n.stop(); n.disconnect(); } catch (e) {} }); try { o.bus.disconnect(); } catch (e) {} }, 1400);
+  }
+  const SL = {
+    start() { loadSL(); loadSG(); },
+    plan(o) {
+      const c = A();
+      if (!c) return;
+      const base = performance.now(), ct = c.currentTime;
+      const at = ms => ct + (ms - base) / 1000 + LAG;
+      const ding = t => {
+        const s = c.createBufferSource(); s.buffer = slBuf;
+        const g = c.createGain(); g.gain.value = 0.9;
+        s.connect(g); g.connect(c.destination);
+        s.start(Math.max(t, c.currentTime));
+      };
+      const run = () => {
+        if (o.j && sgBuf) {
+          const Ts = at(o.land[0]) - (HITS[0] + sgAdj);
+          sgStart(c, Math.max(Ts, c.currentTime + 0.01));
+          HITS.forEach(h => ding(Ts + h + sgAdj));
+        } else o.land.forEach(l => ding(at(l)));
+      };
+      if (slBuf) run(); else loadSL().then(b => { if (b) run(); });
+    },
+    songSync(on) { if (!on && sg) sgStop(); },
+    miss() {}, win() {}, jackpot() {}, burst() {}
+  };
   const SND = {
     tsStart() {
       noise("bandpass", 200, 5200, 1.5, 0, 0.55, 0.5, 0.2, 0.5);
@@ -785,8 +1216,9 @@ window.ICPfx = (function () {
   function mkEnv(ctx, m, q, E, dx, dy, sz, dist, line, blocked, fxL, po, R0, bb) {
     const e = { ctx, q, E, dx, dy, nx: -dy, ny: dx, sz, dist, line, blocked, fxL, po, R0, ang: Math.atan2(dy, dx), T: 0, ex: q.x, ey: q.y, van: {} };
     e.orb = (x, y, k, sx, sy, r) => { e.ex = x; e.ey = y; e.T += 0.016; po.set(x, y, r || R0, e.T, k === undefined ? 1 : k, 0.016, { ang: e.ang, sx: sx || 1, sy: sy || 1 }); };
+    const hit = ctx.beam && ctx.beam.length ? ctx.beam : line;
     e.pass = (x, y, cb) => {
-      line.forEach(s => {
+      hit.forEach(s => {
         if (e.van[s]) return;
         const c = center(ctx.rect(s));
         if (Math.hypot(c.x - x, c.y - y) <= sz * 0.5 || (x - c.x) * dx + (y - c.y) * dy > 0) {
@@ -796,7 +1228,7 @@ window.ICPfx = (function () {
         }
       });
     };
-    e.finish = () => { line.forEach(s => { if (!e.van[s]) { e.van[s] = 1; ctx.vanish(s); if (ctx.grey) ctx.grey([s], 10); } }); };
+    e.finish = () => { hit.forEach(s => { if (!e.van[s]) { e.van[s] = 1; ctx.vanish(s); if (ctx.grey) ctx.grey([s], 10); } }); };
     e.at = u => ({ x: q.x + (E.x - q.x) * u, y: q.y + (E.y - q.y) * u });
     e.suck = (n, rad) => { for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), rr = sz * rnd(rad * 0.7, rad); spark(q.x + Math.cos(a) * rr, q.y + Math.sin(a) * rr, -Math.cos(a) * rr * 3.4, -Math.sin(a) * rr * 3.4, 0.3, 0.1, 0xc99bff, 0, { layer: fxL }); } };
     return e;
@@ -993,7 +1425,7 @@ window.ICPfx = (function () {
     const lift = veil(0x04000a, 0.8, 0.01);
     const fxL = new PIXI.Container(); world.addChild(fxL);
     const po = mkPurpleOrb(fxL);
-    const R0 = sz * 1.0;
+    const R0 = sz * 1.4;
     let T = 0, lastRp = 0;
     if (!audio) SND.purpleForm();
     const sh0 = mkShock(q.x, q.y, 36, 180, 900); if (sh0) addFilter("shock", sh0);
@@ -1455,7 +1887,10 @@ window.ICPfx = (function () {
   function warm() { if (enabled()) init().then(ok => { if (ok) loadImgs(); }); }
 
   return {
-    enabled, setEnabled, warm, warmPw(id) { if (enabled() && id === "purple") { prefetchPurple(); loadPA(); } else if (enabled() && id === "timestop") loadTW(); else if (enabled() && id === "mahoraga") prefetchMah(); }, post, world: world_,
+    enabled, setEnabled, warm, warmPw(id) { if (enabled() && id === "pplt") { loadSL(); loadSG(); } else if (enabled() && id === "purple") { prefetchPurple(); loadPA(); } else if (enabled() && id === "timestop") loadTW(); else if (enabled() && id === "mahoraga") prefetchMah(); else if (enabled() && id === "kingcrimson") loadEP(); },
+    zip(k) { if (enabled() && ZS[k]) ZS[k](); },
+    slot(k, a) { if (enabled() && SL[k]) SL[k](a); },
+    epitaph() { if (!enabled()) return; if (epBuf) playEP(); else loadEP().then(playEP); }, post, world: world_,
     pre(m, white, ctx) {
       if (!enabled()) return Promise.resolve();
       const fn = m.pw === "timestop" ? cutsceneTimeStop : m.pw === "purple" ? cutscenePurple : m.pw === "mahoraga" ? cutsceneMahoraga : (m.pw === "spearhead" || m.pw === "hypergamy" || m.pw === "cannon") ? cutsceneStrike : null;

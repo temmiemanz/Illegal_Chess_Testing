@@ -28,7 +28,7 @@
     const key = code(p);
     if (el.dataset.art === key) return;
     el.dataset.art = key;
-    let im = el.firstChild;
+    let im = el.querySelector(":scope > img");
     if (!im) { im = document.createElement("img"); im.alt = ""; im.draggable = false; el.appendChild(im); }
     const k = SCALE[ABS(p)];
     im.src = img(p);
@@ -380,6 +380,16 @@
   }
 
   function clearLayer(cls) { boardEl.querySelectorAll("." + cls).forEach(e => e.remove()); }
+  const zipAnim = {};
+  let jpHold = false;
+  ICSlot.onPlan = o => Fxp.slot("plan", o);
+  ICSlot.art = ART;
+  ICSlot.onResult = o => Fxp.slot(o === "jackpot" ? "jackpot" : o === "win" ? "win" : "miss");
+  ICSlot.onBurst = big => Fxp.slot("burst", big);
+  ICZip.onOpen = () => Fxp.zip("open");
+  ICZip.onFlap = () => Fxp.zip("flap");
+  ICZip.onIn = () => Fxp.zip("in");
+  ICZip.onOut = () => Fxp.zip("out");
   function addHl(s, cls) {
     const { x, y } = xy(s);
     const d = document.createElement("div");
@@ -431,17 +441,21 @@
     } else el.style.removeProperty("--gc");
   }
   function renderPieces() {
+    Fxp.slot("songSync", !!ps.jp);
     const seen = {};
     const st = viewState();
     const live = isLive();
     const fool = live && mode === "game" && ps.kyoka && ps.kyoka.w !== humanWhite ? ps.kyoka.w : null;
     const lp = plies.length ? plies[plies.length - 1] : null;
     const auraSq = live && lp && lp.pw === "bankai" ? lp.mv.to : -1;
+    const jpS = live && ps.jp && !jpHold ? P.jpSq(game, ps) : -1;
+    const jpB = live && ps.jp && jpHold ? P.jpSq(game, ps) : -1;
     for (let s = 0; s < 64; s++) {
       let p = st.sq[s];
       if (p === 0) continue;
       if (live && (ABS(p) === 7 || ABS(p) === 8)) continue;
       if (fool !== null && ABS(p) < 7 && (p > 0) === fool) p = p > 0 ? 1 : -1;
+      if (s === jpB && ABS(p) === 5) p = p > 0 ? 3 : -3;
       seen[s] = true;
       let el = pieceEls[s];
       if (!el) { el = document.createElement("div"); el.className = "pc born"; boardEl.appendChild(el); pieceEls[s] = el; }
@@ -463,6 +477,7 @@
       el.style.top = (y * 12.5) + "%";
       el.dataset.sq = s;
       auraSync(el, s === auraSq);
+      cursedSync(el, s === jpS);
     }
     for (const k in pieceEls) { if (!seen[k]) { pieceEls[k].remove(); delete pieceEls[k]; } }
     renderBig(live);
@@ -529,6 +544,24 @@
     }
   }
 
+  function cursedSync(el, want) {
+    let ae = el.querySelector(".cea");
+    el.classList.toggle("cj", want);
+    if (want) {
+      if (!ae) {
+        ae = document.createElement("span");
+        ae.className = "cea";
+        ICSlot.aura(ae);
+        el.insertBefore(ae, el.firstChild);
+        boardEl.classList.add("fxo");
+        requestAnimationFrame(() => requestAnimationFrame(() => ae.classList.add("on")));
+      } else ae.classList.remove("off"), ae.classList.add("on");
+    } else if (ae && !ae.classList.contains("off")) {
+      ae.classList.remove("on"); ae.classList.add("off");
+      later(() => { if (ae.parentNode) ae.remove(); if (!boardEl.querySelector(".cea") && !boardEl._fx) boardEl.classList.remove("fxo"); }, 1100);
+    }
+  }
+
   function renderHighlights() {
     clearLayer("hl");
     for (const k in pieceEls) pieceEls[k].classList.toggle("lift", +k === selected);
@@ -557,7 +590,7 @@
     }
     if (isLive()) {
       ps.drops.forEach(d => { const h = addHl(d.sq, "mark"); h.innerHTML = "<img src='assets/radio.webp?v=30' alt='' draggable='false'>"; });
-      if (ps.sticky) [ps.sticky.a, ps.sticky.b].forEach(q => addHl(q, "zip"));
+      if (ps.sticky) [ps.sticky.a, ps.sticky.b].forEach(q => { if (!zipAnim[q]) addHl(q, "zpit").innerHTML = ICZip.pit((FILE(q) + RANK(q)) % 2 === 1); });
       if (kcHint) {
         const kq = new Set([kcHint.from, kcHint.to]);
         (kcHint.seq || []).forEach(s => { kq.add(s.from); kq.add(s.to); });
@@ -571,7 +604,7 @@
     }
   }
 
-  function render() { hideTip(); Fxp.world(!!ps.ts && !gameOver && (mode !== "teach" || teachPw())); renderPieces(); renderHighlights(); updateCards(); markCurrent(); syncReviewBtn(); renderBanner(); renderPbar(); if (review) renderFb(); }
+  function render() { if (coachOn && (mode !== "game" || gameOver || !ps.kc)) coachHide(true); hideTip(); Fxp.world(!!ps.ts && !gameOver && (mode !== "teach" || teachPw())); renderPieces(); renderHighlights(); updateCards(); markCurrent(); syncReviewBtn(); renderBanner(); renderPbar(); if (review) renderFb(); }
 
   function updateCards() {
     const start = { 1: 8, 2: 2, 3: 2, 4: 2, 5: 1 };
@@ -690,6 +723,7 @@
       grey: greySquares,
       world: mode !== "teach" || teachPw(),
       line: m && m.pw === "purple" ? P.purpleLine(game, m.from, m.dx, m.dy) : [],
+      beam: m && m.pw === "purple" ? P.purpleBeam(game, m.from, m.dx, m.dy) : [],
       FILE, RANK, OF
     };
   }
@@ -704,7 +738,22 @@
         }
       } else if (f.t === "thorns") { Sound.capture(); }
       else if (f.t === "tower" || f.t === "ele" || f.t === "mahsummon" || f.t === "snailspawn") Sound.boom();
+      else if ((f.t === "ppltmiss" || f.t === "ppltwin" || f.t === "jackpot") && Fxp.enabled()) {
+        const o = f.t === "jackpot" ? "jackpot" : f.t === "ppltwin" ? "win" : "miss";
+        if (o === "jackpot") { jpHold = true; renderPieces(); later(() => { if (jpHold) { jpHold = false; renderPieces(); } }, 7500); }
+        ICSlot.play(boardEl, o, xy(f.sq), { onLast: o === "win" ? () => { (f.tg && f.tg.length ? f.tg : [f.sq]).forEach((sq, i) => { const q = xy(sq); ICSlot.burst(boardEl, q.x, q.y, i * 70); }); } : o === "jackpot" ? () => { if (jpHold) { jpHold = false; renderPieces(); } } : null, onResult: () => { if (jpHold) { jpHold = false; renderPieces(); } } });
+      }
+      else if (f.t === "jpheal" && Fxp.enabled()) { { const q = xy(f.sq); ICSlot.heal(boardEl, q.x, q.y); } Sound.boom(); }
       else if (f.t === "jackpot" || f.t === "rewind" || f.t === "hack" || f.t === "mantis" || f.t === "kerenz") Sound.boom();
+      else if (f.t === "sticky" && Fxp.enabled()) {
+        const tl = [f.a, f.b];
+        tl.forEach(q => { zipAnim[q] = true; });
+        renderHighlights();
+        ICZip.open(boardEl, tl.map(q => { const p = xy(q); return { x: p.x, y: p.y, light: (FILE(q) + RANK(q)) % 2 === 1 }; }), () => { tl.forEach(q => { delete zipAnim[q]; }); renderHighlights(); });
+      } else if (f.t === "zip" && Fxp.enabled() && pieceEls[f.to]) {
+        const mv = (info.moved || []).find(x => x.to === f.from);
+        ICZip.hop(pieceEls[f.to], xy(mv ? mv.from : f.from), xy(f.from), xy(f.to));
+      }
       else if (f.t === "ppltwin" || f.t === "sticky" || f.t === "zip") Sound.notify();
     });
   }
@@ -742,19 +791,116 @@
     render();
     updateKc();
   }
+  const coachEl = document.getElementById("coach"), coachTxt = document.getElementById("coachTxt"), coachDo = document.getElementById("coachDo");
+  let coachOn = false, coachLeaving = false, coachTimer = 0, coachOut = 0, coachWait = 0;
+  const PNAME = { 1: "pawn", 2: "knight", 3: "bishop", 4: "rook", 5: "queen", 6: "king" };
+  function coachRestart(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  function coachShow() {
+    clearTimeout(coachOut);
+    if (coachLeaving) { coachLeaving = false; coachEl.classList.remove("out"); return; }
+    if (coachOn) return;
+    coachOn = true;
+    coachEl.classList.remove("hide", "out");
+    coachRestart(coachEl, "in");
+    Fxp.epitaph();
+  }
+  function coachHide(now) {
+    clearInterval(coachTimer); clearTimeout(coachWait);
+    if (!coachOn) return;
+    if (now) { coachOn = false; coachLeaving = false; clearTimeout(coachOut); coachEl.classList.add("hide"); coachEl.classList.remove("in", "out"); return; }
+    if (coachLeaving) return;
+    coachLeaving = true;
+    coachEl.classList.add("out");
+    coachOut = setTimeout(() => { coachOn = false; coachLeaving = false; coachEl.classList.add("hide"); coachEl.classList.remove("in", "out"); }, 240);
+  }
+  function coachThink() {
+    clearInterval(coachTimer); clearTimeout(coachWait);
+    coachDo.disabled = true;
+    coachTxt.innerHTML = "<span class='cdots'><i></i><i></i><i></i></span>";
+    coachRestart(coachTxt.parentNode, "pop");
+  }
+  function coachSay(text) {
+    clearInterval(coachTimer); clearTimeout(coachWait);
+    coachTxt.innerHTML = "<span class='cdots'><i></i><i></i><i></i></span>";
+    coachRestart(coachTxt.parentNode, "pop");
+    const words = text.split(" ");
+    coachWait = setTimeout(() => {
+      let n = 0;
+      coachTxt.textContent = "";
+      coachTimer = setInterval(() => {
+        n++;
+        coachTxt.textContent = words.slice(0, n).join(" ");
+        if (n >= words.length) { clearInterval(coachTimer); coachDo.disabled = false; }
+      }, 55);
+    }, 380);
+  }
+  function coachLine(m) {
+    const seq = m.seq || [];
+    const rest = seq.filter((x, i) => !(i === 0 && !m.pw && x.from === m.from && x.to === m.to));
+    const more = rest.length ? " Then play " + rest.map(x => E.sqName(x.from) + " to " + E.sqName(x.to)).join(", then ") + "." : "";
+    if (m.pw) {
+      const pd = P.BYID[m.pw], pc = PNAME[ABS(game.sq[m.from])] || "piece";
+      if (pd.aim === "now" || m.to < 0 || m.to === m.from) return "I saw it. Use " + pd.name + " now." + more;
+      return "I saw it. Use " + pd.name + " with your " + pc + " on " + E.sqName(m.from) + ", aimed at " + E.sqName(m.to) + "." + more;
+    }
+    const pc = ABS(game.sq[m.from]), tg = game.sq[m.to];
+    if (pc === 6 && Math.abs(FILE(m.from) - FILE(m.to)) === 2) return "I saw it. Castle." + more;
+    const take = tg !== 0 && ABS(tg) <= 6 ? " and take their " + PNAME[ABS(tg)] : "";
+    const up = m.promo ? " and make a " + (PNAME[ABS(m.promo)] || "queen") : "";
+    return "I saw it. Move your " + (PNAME[pc] || "piece") + " from " + E.sqName(m.from) + " to " + E.sqName(m.to) + take + up + "." + more;
+  }
+  function coachGo() {
+    if (!kcHint || !kcHint.act || coachDo.disabled || fxBusy || thinking || !humanToMove() || gameOver || mode !== "game") return;
+    const m = kcHint.act;
+    let pick = null;
+    if (m.pw) {
+      const bd = P.BYID[m.pw];
+      if (bd) pick = m.pw === "airdrop" || bd.aim === "two" ? (P.twoOk(game, ps, m) ? m : null) : P.actionsFor(game, ps, m.pw, m.from).find(x => P.sameAct(x, m)) || null;
+    } else {
+      const f = P.legalMoves(game, ps).find(x => x.from === m.from && x.to === m.to && x.flag === m.flag && x.promo === m.promo);
+      if (f) pick = E.mv(f.from, f.to, f.flag, f.promo);
+    }
+    if (!pick) { Sound.incorrect(); return; }
+    coachDo.disabled = true;
+    applyHuman(pick);
+  }
+  coachDo.addEventListener("click", coachGo);
+  const coachMq = window.matchMedia("(min-width: 1000px)");
+  const dockEl = document.getElementById("dock"), slotEl = document.getElementById("bslot");
+  function fitOn() { return coachMq.matches && document.body.classList.contains("fit"); }
+  function placeCoach() {
+    const bw = document.querySelector(".boardwrap");
+    if (fitOn()) {
+      if (slotEl.parentNode !== dockEl) dockEl.insertBefore(slotEl, dockEl.firstChild);
+      if (coachEl.parentNode !== dockEl) dockEl.appendChild(coachEl);
+    } else {
+      if (slotEl.parentNode !== bw) bw.insertBefore(slotEl, document.getElementById("board"));
+      if (coachEl.parentNode !== bw) bw.insertBefore(coachEl, document.getElementById("mtabs"));
+    }
+  }
+  function syncFit() {
+    const fit = document.body.classList.contains("playing") && !document.getElementById("screenPlay").classList.contains("teach");
+    document.body.classList.toggle("fit", fit);
+    document.documentElement.classList.toggle("fit", fit);
+    placeCoach();
+  }
+  coachMq.addEventListener("change", placeCoach);
   function updateKc() {
     kcHint = null;
     const r = ++kcReq;
-    if (mode !== "game" || gameOver || !ps.kc || ps.kc.w !== humanWhite || !humanToMove()) { renderHighlights(); return; }
+    if (mode !== "game" || gameOver || !ps.kc || ps.kc.w !== humanWhite || !humanToMove()) { renderHighlights(); coachHide(); return; }
+    renderHighlights();
+    coachShow();
+    coachThink();
     const fen = game.toFen();
     if (worker) worker.postMessage({ fen, level: 8, gen: r, ps: P.packPs(ps), kc: true });
     else setTimeout(() => { if (r === kcReq) showKc(P.botTurn(game.clone(), P.clonePs(ps), 8), r); }, 40);
   }
   function showKc(m, r) {
     if (r !== kcReq || !m || !ps.kc || !humanToMove()) return;
-    kcHint = { from: m.from, to: m.to >= 0 ? m.to : m.from, pw: m.pw || "", seq: m.seq || [] };
+    kcHint = { from: m.from, to: m.to >= 0 ? m.to : m.from, pw: m.pw || "", seq: m.seq || [], act: m };
     renderHighlights();
-    Fx.toast(m.pw ? "King Crimson: best is " + P.BYID[m.pw].name + (kcHint.seq.length ? ", then " + kcHint.seq.length + (kcHint.seq.length === 1 ? " move" : " moves") : "") : kcHint.seq.length > 1 ? "King Crimson: best next " + kcHint.seq.length + " moves shown" : "King Crimson: best move shown");
+    coachSay(coachLine(m));
   }
   function afterPly() {
     const g0 = gen;
@@ -768,7 +914,8 @@
   const bslot = document.getElementById("bslot");
   const pbarEl = document.getElementById("pbar");
   function who(white) { return mode === "local" ? (white ? "White" : "Black") : white === humanWhite ? "You" : ROSTER[botIndex][0]; }
-  function addLog(html, color) {
+  function addLog(html, color, loud) {
+    if (loud && fitOn()) { const t = document.createElement("div"); t.innerHTML = html; Fx.toast(t.textContent); }
     const d = document.createElement("div");
     d.className = "le";
     if (color) d.style.setProperty("--rc", color);
@@ -798,7 +945,7 @@
       else if (info.removed.length) extra = ". " + info.removed.length + (info.removed.length === 1 ? " piece" : " pieces") + " taken";
       addLog("<b>" + who(white) + "</b> used " + pd.name + extra, RCOL[pd.rarity]);
     }
-    info.notes.forEach(n => addLog(n.text, n.id ? RCOL[P.BYID[n.id].rarity] : ""));
+    info.notes.forEach(n => { const add = () => addLog(n.text, n.id ? RCOL[P.BYID[n.id].rarity] : "", true); if (n.id === "pplt" && Fxp.enabled() && info.fx.some(f => f.t === "ppltmiss" || f.t === "ppltwin" || f.t === "jackpot")) later(add, info.fx.some(f => f.t === "jackpot") ? 2150 : 1250); else add(); });
   }
   function animate(info) {
     info.removed.forEach(r => { if (pieceEls[r.sq]) { dropEl(pieceEls[r.sq]); delete pieceEls[r.sq]; } });
@@ -834,7 +981,7 @@
     animate(info);
     addMoveRow(num, wasWhite, san, plies.length);
     logPly(info, m, wasWhite);
-    if (ctlBy !== null) addLog("<b>" + who(ctlBy) + "</b> moved a piece with Heaven's Door", RCOL.legendary);
+    if (ctlBy !== null) addLog("<b>" + who(ctlBy) + "</b> moved a piece with Heaven's Door", RCOL.legendary, true);
     if (P.inCheckPw(game, ps, game.wtm)) Sound.check();
     else if (m.pw) { if (info.removed.length) Sound.capture(); else Sound.promote(); }
     else if (m.flag === E.FLAG.Promotion) Sound.promote();
@@ -853,7 +1000,7 @@
     viewPly = plies.length;
     addMoveRow(num, white, "pass", plies.length);
     addLog("<b>" + who(white) + "</b> has no move, so the turn is skipped");
-    info.notes.forEach(n => addLog(n.text, n.id ? RCOL[P.BYID[n.id].rarity] : ""));
+    info.notes.forEach(n => { const add = () => addLog(n.text, n.id ? RCOL[P.BYID[n.id].rarity] : "", true); if (n.id === "pplt" && Fxp.enabled() && info.fx.some(f => f.t === "ppltmiss" || f.t === "ppltwin" || f.t === "jackpot")) later(add, info.fx.some(f => f.t === "jackpot") ? 2150 : 1250); else add(); });
     render();
   }
 
@@ -895,7 +1042,7 @@
       return true;
     }
     if (a.aim === "two") {
-      if (a.id === "airdrop" ? game.sq[s] !== 0 : P.isSolid(game.sq[s])) return false;
+      if (a.id === "airdrop" || a.id === "stickyfingers" ? game.sq[s] !== 0 : P.isSolid(game.sq[s])) return false;
       const i = a.picks.indexOf(s);
       if (i >= 0) a.picks.splice(i, 1);
       else if (a.picks.length < 2) a.picks.push(s);
@@ -918,8 +1065,8 @@
     if (act) applyHuman(act);
   }
   const NOW_TEXT = { advance: "Advance: every pawn that can step forward will.", timestop: "The World: freeze everything? Only your king can move, for 5 moves.", sandevistan: "Sandevistan: stop time? Only this pawn moves, up to 4 times. Reach the last rank or it dies.", elephant: "Elephant: summon it on the marked 2x2?", mahoraga: "Summon Mahoraga? Your queen is replaced. It hunts ANY piece.",
-    kingcrimson: "King Crimson: the best move is shown for 3 turns. It is free and does not use your turn.",
-    pplt: "Private Pure Love Train: 50% nothing, 38% a used charge comes back, 12% jackpot. One spin per game.",
+    kingcrimson: "Epitaph: for 3 turns it tells you the best move. It is free and does not use your turn.",
+    pplt: "Private Pure Love Train: 50% nothing, 38% a random piece is fully recharged, or this power comes back, 12% jackpot. One spin per game.",
     kyoka: "Kyoka Suigetsu: for 3 turns the enemy sees all your pieces as pawns?",
     almighty: "The Almighty: undo the enemy's last action? They cannot repeat it.",
     heavensdoor: "Heaven's Door: on their next turn YOU move one of their pieces. Use it?" };
@@ -931,16 +1078,30 @@
     ichimonji: "Ichimonji: tap an enemy you could capture. It becomes a frozen pawn.",
     idletransfig: "Idle Transfiguration: tap an enemy next to your rook to change it.",
         netrunning: "Netrunning: tap an enemy in line of sight to hack it." };
+  function aimDesc(a, p) {
+    if (a.id !== "purple") return p.desc;
+    if (!a.pick) return "The beam is 3 squares wide and erases everything in it, yours too. You cannot fire it through a king.";
+    const safe = ps.jp ? P.jpSq(game, ps) : -1;
+    let mine = 0, theirs = 0;
+    P.purpleBeam(game, a.pick.from, a.pick.dx, a.pick.dy).forEach(q => {
+      const pc = game.sq[q];
+      if (!pc || q === safe) return;
+      if ((pc > 0) === humanWhite) mine++; else theirs++;
+    });
+    const n = mine + theirs;
+    if (!n) return "Nothing is in the beam. Your queen still becomes a rook.";
+    return "Erases " + n + (n === 1 ? " piece" : " pieces") + ": " + mine + " of yours, " + theirs + " of theirs. Your queen becomes a rook.";
+  }
   function renderBanner() {
     if (!armed || !humanToMove()) { bslot.innerHTML = ""; return; }
     const a = armed, p = P.BYID[a.id];
     let msg, ok = true, go = true;
     if (a.aim === "target") { msg = AIM_TEXT[a.id] || p.name + ": tap a highlighted square."; go = false; }
     else if (a.aim === "line") { msg = a.pick ? p.name + ": erase this line?" : p.name + ": tap where the line should end."; ok = !!a.pick; }
-    else if (a.aim === "two") { msg = p.name + (a.id === "airdrop" ? ": pick 2 empty squares (" : ": pick any 2 squares (") + a.picks.length + "/2)."; ok = a.picks.length === 2; }
+    else if (a.aim === "two") { msg = p.name + (a.id === "airdrop" || a.id === "stickyfingers" ? ": pick 2 empty squares (" : ": pick any 2 squares (") + a.picks.length + "/2)."; ok = a.picks.length === 2; }
     else msg = NOW_TEXT[a.id];
-    bslot.innerHTML = "<div class='banner' style='--rc:" + RCOL[p.rarity] + "'><span>" + msg + "</span><span class='sp'></span>" +
-      (go ? "<button class='go' data-b='go'" + (ok ? "" : " disabled") + ">Confirm</button>" : "") + "<button class='no' data-b='no'>Back</button></div>";
+    bslot.innerHTML = "<div class='banner' style='--rc:" + RCOL[p.rarity] + "'><div class='bt'>" + msg + "</div><div class='bd'>" + aimDesc(a, p) + "</div><div class='bb'>" +
+      (go ? "<button class='go' data-b='go'" + (ok ? "" : " disabled") + ">Confirm</button>" : "") + "<button class='no' data-b='no'>Back</button></div></div>";
   }
   bslot.addEventListener("click", e => {
     const b = e.target.closest("button");
@@ -1277,6 +1438,7 @@
     const bl = mode === "local" ? {} : P.rollLoad(C.BOTS[botIndex].pw), hl = mode === "local" ? {} : Save.loadout();
     ps = P.newState(game, humanWhite ? hl : bl, humanWhite ? bl : hl);
     try { if (P.has(ps, true, "purple") || P.has(ps, false, "purple")) Fxp.warmPw("purple"); } catch (e) {}
+    try { if (P.has(ps, true, "pplt") || P.has(ps, false, "pplt")) Fxp.warmPw("pplt"); } catch (e) {}
     try { if (P.has(ps, true, "timestop") || P.has(ps, false, "timestop")) Fxp.warmPw("timestop"); } catch (e) {}
     try { if (P.has(ps, true, "mahoraga") || P.has(ps, false, "mahoraga")) Fxp.warmPw("mahoraga"); } catch (e) {}
     resetLog();
@@ -1370,6 +1532,14 @@
     b.onclick = () => { document.querySelectorAll("#sideSeg button").forEach(x => x.classList.remove("on")); b.classList.add("on"); sideChoice = b.dataset.side; };
   });
   document.getElementById("menuBtn").onclick = showBots;
+  document.getElementById("navTab").onclick = () => document.body.classList.toggle("navclosed");
+  document.getElementById("sideTab").onclick = () => document.querySelector(".side").classList.toggle("off");
+  const chatPane = document.querySelector(".pane-chat");
+  const chatOpen = on => { chatPane.classList.toggle("open", on); if (on) { chatPane.classList.remove("unread"); const b = document.getElementById("chatBox"); b.scrollTop = b.scrollHeight; } };
+  chatPane.addEventListener("click", () => chatOpen(true));
+  chatPane.addEventListener("focusin", () => chatOpen(true));
+  document.addEventListener("click", e => { if (!chatPane.contains(e.target)) chatOpen(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && chatPane.classList.contains("open")) { chatOpen(false); if (document.activeElement && chatPane.contains(document.activeElement)) document.activeElement.blur(); } });
   const muteBtn = document.getElementById("muteBtn");
   function paintMute() { muteBtn.textContent = Sound.isMuted() ? "Sound: off" : "Sound: on"; }
   muteBtn.onclick = () => { Sound.toggle(); paintMute(); Sound.unlock(); };
@@ -1680,6 +1850,8 @@
       if (prevScreen === "learn") Save.clearFresh("learn");
       if (prevScreen === "inventory") Save.clearFresh("inv");
       document.body.classList.toggle("playing", name === "play");
+      syncFit();
+      if (name === "play" && prevScreen !== "play") document.body.classList.add("navclosed");
       if (ENTER[name]) ENTER[name]();
       to.classList.remove("hide");
       void to.offsetWidth;
@@ -1697,12 +1869,12 @@
   function startGame(i) {
     botIndex = i;
     mode = "game";
-    document.getElementById("screenPlay").classList.remove("teach");
+    document.getElementById("screenPlay").classList.remove("teach"); syncFit();
     go("play", newGame);
   }
   function startLocal() {
     mode = "local";
-    document.getElementById("screenPlay").classList.remove("teach");
+    document.getElementById("screenPlay").classList.remove("teach"); syncFit();
     go("play", newGame);
   }
 
@@ -1833,7 +2005,7 @@
   }
   function startLesson(i) {
     lessonIdx = i; stepIdx = 0; mode = "teach";
-    document.getElementById("screenPlay").classList.add("teach");
+    document.getElementById("screenPlay").classList.add("teach"); syncFit();
     go("play", loadStep);
   }
   function loadStep() {
@@ -2236,6 +2408,7 @@
     d.appendChild(sm);
     d.appendChild(document.createTextNode(t));
     chatBox.appendChild(d);
+    if (!chatPane.classList.contains("open")) chatPane.classList.add("unread");
     chatBox.scrollTop = chatBox.scrollHeight;
     inp.value = "";
   });

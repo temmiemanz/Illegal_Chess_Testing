@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Illegal Chess</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%236f9f3f%27/%3E%3Cpath d=%27M22 48h22v-5H22zM25 41c0-8 4-9 4-15l-6 3 2-9 10-6c8 1 12 7 12 16 0 5-2 8-3 11z%27 fill=%27%230b0f0b%27/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css?v=30">
+<link rel="stylesheet" href="css/style.css?v=46">
 </head>
 <body>
 <div class="shell">
+  <button id="navTab" type="button" aria-label="Toggle menu"><i></i><i></i><i></i></button>
   <nav class="rail">
     <div class="brand">
       <div class="logo">&#9822;</div>
@@ -101,6 +102,7 @@
               <button type="submit">Send</button>
             </form>
           </div>
+          <div class="dock" id="dock"></div>
         </div>
 
         <div class="boardwrap">
@@ -121,6 +123,14 @@
           </div>
 
           <div class="pbar gameOnly" id="pbar"></div>
+
+          <div class="coach hide" id="coach">
+            <div class="cwho">
+              <div class="chead"><img alt="" src="assets/epitaph.webp?v=31"></div>
+            </div>
+            <div class="cbub"><div class="ctxt" id="coachTxt"></div></div>
+            <button class="cdo" id="coachDo" type="button">Do it for me.</button>
+          </div>
 
           <div class="mtabs gameOnly" id="mtabs">
             <button data-pane="log" class="on">Log</button>
@@ -159,6 +169,7 @@
             <button class="btn ghost" id="hintBtn">Show me</button>
             <button class="btn ghost" id="teachBack">&larr; Back</button>
           </div>
+          <button id="sideTab" type="button" aria-label="Toggle panel"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
         </div>
       </div>
     </section>
@@ -179,7 +190,9 @@
 <script src="js/fx.js?v=30"></script>
 <script src="js/dev.js?v=30"></script>
 <script src="js/reveal.js?v=30"></script>
-<script src="js/pfx.js?v=30"></script>
-<script src="js/app.js?v=30"></script>
+<script src="js/pfx.js?v=50"></script>
+<script src="js/zip.js?v=31"></script>
+<script src="js/slot.js?v=83"></script>
+<script src="js/app.js?v=51"></script>
 </body>
 </html>

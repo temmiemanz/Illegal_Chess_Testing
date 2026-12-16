@@ -104,8 +104,8 @@
       { text: "Kings are not affected. A frozen piece cannot move but can still be taken." }
     ]),
     L("purple", "q", "Hollow Purple", [
-      S("purple", { q: ["purple"] }, { text: "Hollow Purple: your queen fires a beam 3 squares wide to the edge of the board. It erases everything in it, even your own pieces. " + HOW + " Tap where the line ends, then Confirm.", fen: "3rk3/pppppppp/8/8/3p4/8/PPPP4/R2QK2R w KQ - 0 1", hint: ["d1", "d8"] }),
-      { text: "Kings block their lane and are never erased. After it fires, your queen is spent and turns into a rook. 1 use per game." }
+      S("purple", { q: ["purple"] }, { text: "Hollow Purple: your queen fires a beam 3 squares wide to the edge of the board. It erases everything in it, even your own pieces. " + HOW + " Tap where the line ends, then Confirm.", fen: "3r2k1/pppppppp/8/8/3p4/8/PPPP4/R2QK2R w KQ - 0 1", hint: ["d1", "d8"] }),
+      { text: "If a king is anywhere in the beam, you cannot fire that way. Solid things block their lane. After it fires, your queen is spent and turns into a rook. 1 use per game." }
     ]),
     L("timestop", "k", "The World", [
       S("timestop", { k: ["timestop"] }, { text: "The World: the whole world freezes. Every piece, even yours, cannot move. Only your king can. " + HOW, fen: "4k3/8/8/8/3p4/8/8/R2QK2R w KQ - 0 1", reply: { pass: true }, hint: ["e1", "e1"] }),
@@ -171,19 +171,19 @@
       S("mantis", { n: ["mantis"] }, { text: "Mantis Blades: your knight jumps like normal, and the enemy pieces beside the landing square are cut down. " + HOW + " Land on d5.", fen: "4k3/8/8/2p1p3/8/4N3/8/7K w - - 0 1", hint: ["e3", "d5"] }),
       { text: "It cuts left and right of the landing square. Queens and kings survive. 1 use per game." }
     ]),
-    L("kingcrimson", "k", "King Crimson", [
-      S("kingcrimson", { k: ["kingcrimson"] }, { text: "King Crimson: for 3 turns the strongest bot's best move is shown on the board in red. " + HOW, fen: "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1", hint: ["e1", "e1"] }),
+    L("kingcrimson", "k", "Epitaph", [
+      S("kingcrimson", { k: ["kingcrimson"] }, { text: "Epitaph: for 3 turns a speech bubble tells you the strongest bot's best move, and it shows in red on the board. " + HOW, fen: "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1", hint: ["e1", "e1"] }),
       { text: "It is free: it does not use your turn. Now make any move.", accept: plain },
-      { text: "In a real game the red squares show the best move or power. If the best turn has many moves, like The World or Sandevistan, it shows all of them and counts them as one turn. 1 use per game." }
+      { text: "In a real game Epitaph talks in a speech bubble and marks the best move or power in red. Tap Do it for me to play it for you. If the best turn has many moves, like The World or Sandevistan, it shows all of them and counts them as one turn. 1 use per game." }
     ]),
     L("pplt", "b", "Private Pure Love Train", [
-      S("pplt", { b: ["pplt"] }, { text: "Private Pure Love Train: a gamble. 50% nothing, 38% a used charge comes back, 12% JACKPOT. This one is rigged to hit the jackpot. " + HOW, fen: "4k3/8/8/8/8/8/8/2B1K3 w - - 0 1", setup: (g, ps) => { ps.rs = 4; }, reply: { mv: ["e8", "e7"] }, hint: ["c1", "c1"] }),
+      S("pplt", { b: ["pplt"] }, { text: "Private Pure Love Train: a gamble. 50% nothing, 38% a random piece is fully recharged, or this power comes back, 12% JACKPOT. This one is rigged to hit the jackpot. " + HOW, fen: "4k3/8/8/8/8/8/8/2B1K3 w - - 0 1", setup: (g, ps) => { ps.rs = 4; }, reply: { mv: ["e8", "e7"] }, hint: ["c1", "c1"] }),
       { text: "Jackpot: your bishop moves like a queen and cannot be captured for 3 turns. Move it like a queen!", accept: (m, g) => !m.pw && ABS(g.sq[m.from]) === 5 },
       { text: "1 use per game, unless a small win gives it back." }
     ]),
     L("stickyfingers", "b", "Sticky Fingers", [
-      S("stickyfingers", { b: ["stickyfingers"] }, { text: "Sticky Fingers: pick any 2 squares. They become a zipper that lasts all game. Tap d2 and a8, then Confirm. " + HOW, fen: "r3k3/8/8/8/8/8/8/2B1K3 w - - 0 1", accept: two("stickyfingers", "d2", "a8"), reply: { mv: ["e8", "e7"] }, hint: ["d2", "a8"] }),
-      { text: "Step onto one zipper square and you come out of the other. An enemy there is captured. Step on d2.", accept: (m, g) => !m.pw && m.to === n("d2"), hint: ["c1", "d2"] },
+      S("stickyfingers", { b: ["stickyfingers"] }, { text: "Sticky Fingers: pick any 2 empty squares. They become a zipper that lasts all game. Tap d2 and a6, then Confirm. " + HOW, fen: "r3k3/8/8/8/8/8/8/2B1K3 w - - 0 1", accept: two("stickyfingers", "d2", "a6"), reply: { mv: ["e8", "e7"] }, hint: ["d2", "a6"] }),
+      { text: "Step onto one zipper square and you come out of the other. An enemy standing there is captured. Step on d2.", accept: (m, g) => !m.pw && m.to === n("d2"), hint: ["c1", "d2"] },
       { text: "Only one zipper pair exists at a time. A new pair from either player replaces it. Your own piece on the exit blocks the move. 1 use per game." }
     ]),
     L("almighty", "k", "The Almighty", [

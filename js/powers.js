@@ -34,7 +34,7 @@
     { id: "guilt", name: "Guilt", piece: "b", cat: "random", rarity: "rare", kind: "passive", uses: 0, cd: 0, aim: "",
       desc: "Whatever takes this bishop cannot move for 2 turns. Not kings.", quote: "Guilt is just a move you can't take back." },
     { id: "purple", name: "Hollow Purple", piece: "q", cat: "anime", rarity: "mythic", kind: "active", uses: 1, cd: 0, aim: "line",
-      desc: "Fire a beam 3 squares wide in a straight line to the edge of the board. It erases everything inside it, yours too. Kings and solid things block their lane. Your queen is spent and becomes a rook.", quote: "Throughout Heaven and Earth, I alone am the honored one." },
+      desc: "Fire a beam 3 squares wide in a straight line to the edge of the board. It erases everything inside it, yours too. Solid things block their lane. If a king is anywhere in the beam, you cannot fire it that way. Your queen is spent and becomes a rook.", quote: "Throughout Heaven and Earth, I alone am the honored one." },
     { id: "timestop", name: "The World", piece: "k", cat: "anime", rarity: "legendary", kind: "active", uses: 1, cd: 0, aim: "now",
       desc: "Time stops. Every piece freezes, even yours, but your king can still move. You get 5 free king moves.", quote: "ZA WARUDO!" },
     { id: "bankai", name: "Bankai", piece: "p", cat: "anime", rarity: "legendary", kind: "active", uses: 2, cd: 0, aim: "target",
@@ -61,12 +61,12 @@
       desc: "Pick any piece you could capture. It becomes a pawn with no powers and cannot move for 1 turn. Not kings.", quote: "Blank. Small. Quiet." },
     { id: "idletransfig", name: "Idle Transfiguration", piece: "r", cat: "anime", rarity: "epic", kind: "active", uses: 1, cd: 0, aim: "target",
       desc: "Touch an enemy piece in the 8 squares around this rook. It becomes a random pawn, knight, bishop or rook, turns to your side and loses its powers. Not kings.", quote: "A soul has a shape. Shapes can change." },
-    { id: "kingcrimson", name: "King Crimson", piece: "k", cat: "anime", rarity: "epic", kind: "active", uses: 1, cd: 0, aim: "now", free: true, noBot: true,
-      desc: "For 3 turns, starting now, the strongest bot shows you the best move as an arrow. It also plans turns with many moves, like The World and Sandevistan, and those count as one turn. This does not use your turn.", quote: "You already know how it ends." },
+    { id: "kingcrimson", name: "Epitaph", piece: "k", cat: "anime", rarity: "epic", kind: "active", uses: 1, cd: 0, aim: "now", free: true, noBot: true,
+      desc: "For 3 turns, starting now, a speech bubble tells you the best move and marks it in red. Tap Do it for me to play it. It also plans turns with many moves, like The World and Sandevistan, and those count as one turn. This does not use your turn.", quote: "You already know how it ends." },
     { id: "stickyfingers", name: "Sticky Fingers", piece: "b", cat: "anime", rarity: "epic", kind: "active", uses: 1, cd: 0, aim: "two", any: true,
-      desc: "Pick any 2 tiles. They become a linked zipper for the rest of the game. Land on one and you come out of the other, capturing an enemy there. Only one pair at a time.", quote: "Zip. And it is somewhere else." },
+      desc: "Pick any 2 empty tiles. They become a linked zipper for the rest of the game. Land on one and you come out of the other, capturing an enemy standing there. Only one pair at a time.", quote: "Zip. And it is somewhere else." },
     { id: "pplt", name: "Private Pure Love Train", piece: "b", cat: "anime", rarity: "legendary", kind: "active", uses: 1, cd: 0, aim: "now",
-      desc: "Spin the slot machine. Miss: nothing. Small win: a used charge comes back. Jackpot: for 3 turns this bishop cannot be taken and moves like a queen.", quote: "Feeling lucky? The reels do not care." },
+      desc: "Spin the slot machine. Miss: nothing. Small win: all used charges of a random piece come back, or this power comes back if nothing is missing. Jackpot: for 3 turns this bishop cannot be taken and moves like a queen.", quote: "Feeling lucky? The reels do not care." },
     { id: "almighty", name: "The Almighty", piece: "k", cat: "anime", rarity: "legendary", kind: "active", uses: 1, cd: 0, aim: "now",
       desc: "Undo the opponent's last action, even a power. It is their turn again, but they cannot repeat that action.", quote: "Not that future. Another one." },
     { id: "heavensdoor", name: "Heaven's Door", piece: "k", cat: "anime", rarity: "legendary", kind: "active", uses: 1, cd: 0, aim: "now",
@@ -260,7 +260,7 @@
   function takeAt(g, ps, sq, by, bySq, info) {
     const pc = g.sq[sq];
     if (!pc) return;
-    if (ps.jp && sq === jpSq(g, ps)) return;
+    if (ps.jp && sq === jpSq(g, ps)) { if (info && info.fx) info.fx.push({ t: "jpheal", sq }); return; }
     const tr = ps.pw[sq], np = npAt(ps, sq);
     delete ps.pw[sq];
     delete ps.id[sq];
@@ -718,11 +718,14 @@
         if (!ONB(f, r)) { if (on) break; continue; }
         on = true;
         const s = OF(f, r);
-        if (ABS(g.sq[s]) >= 6) break;
+        if (isSolid(g.sq[s])) break;
         if (!seen[s]) { seen[s] = 1; out.push(s); }
       }
     });
     return out;
+  }
+  function purpleKing(g, from, dx, dy) {
+    return purpleBeam(g, from, dx, dy).some(s => ABS(g.sq[s]) === 6);
   }
   function purpleLine(g, from, dx, dy) {
     const out = [];
@@ -731,7 +734,7 @@
       f += dx; r += dy;
       if (!ONB(f, r)) break;
       const s = OF(f, r);
-      if (ABS(g.sq[s]) >= 6) break;
+      if (isSolid(g.sq[s])) break;
       out.push(s);
     }
     return out;
@@ -894,7 +897,7 @@
       const out = [];
       for (const d of DIR8) {
         const line = purpleLine(g, s, d[0], d[1]);
-        if (line.length) out.push({ pw: "purple", from: s, to: line[line.length - 1], dx: d[0], dy: d[1] });
+        if (line.length && !purpleKing(g, s, d[0], d[1])) out.push({ pw: "purple", from: s, to: line[line.length - 1], dx: d[0], dy: d[1] });
       }
       return out;
     },
@@ -1182,11 +1185,23 @@
         info.notes.push({ id: "pplt", white, text: "Private Pure Love Train missed" });
         info.fx.push({ t: "ppltmiss", sq: a.from });
       } else if (r < 0.88) {
-        const c = equippedIds(ps, white).filter(id => BYID[id].kind === "active" && (id === "pplt" || usesLeft(ps, white, id) < BYID[id].uses));
-        const pick = c[Math.floor(rnd(ps) * c.length) % c.length];
-        info.refund = pick;
-        info.notes.push({ id: "pplt", white, text: "Private Pure Love Train: small win. A charge of " + BYID[pick].name + " came back" });
-        info.fx.push({ t: "ppltwin", sq: a.from });
+        const need = [];
+        PIECES.forEach((p, i) => {
+          const ids = ps.load[sd(white)][p[0]].filter((id, j, arr) => id && arr.indexOf(id) === j && id !== "pplt" && BYID[id].kind === "active" && usesLeft(ps, white, id) < BYID[id].uses);
+          if (ids.length) need.push({ n: i + 1, name: p[2], ids });
+        });
+        if (need.length) {
+          const t = need[Math.floor(rnd(ps) * need.length) % need.length];
+          const tg = [];
+          for (let q = 0; q < 64; q++) if (g.sq[q] === (white ? t.n : -t.n)) tg.push(q);
+          info.refillIds = t.ids;
+          info.notes.push({ id: "pplt", white, text: "Private Pure Love Train: small win. Your " + t.name + " are fully charged again" });
+          info.fx.push({ t: "ppltwin", sq: a.from, tg });
+        } else {
+          info.refund = "pplt";
+          info.notes.push({ id: "pplt", white, text: "Private Pure Love Train: small win. Nothing to refill, so the Love Train came back" });
+          info.fx.push({ t: "ppltwin", sq: a.from, tg: [a.from] });
+        }
       } else {
         const id = idAt(ps, a.from);
         ps.np[id] = 1;
@@ -1318,7 +1333,7 @@
     if (!avail(ps, white, a.pw)) return false;
     if (!(a.to >= 0 && a.to < 64 && a.to2 >= 0 && a.to2 < 64) || a.to === a.to2) return false;
     if (froms(g, ps, white, a.pw, a.from).length === 0) return false;
-    if (a.pw === "airdrop") {
+    if (a.pw === "airdrop" || a.pw === "stickyfingers") {
       if (g.sq[a.to] !== 0 || g.sq[a.to2] !== 0) return false;
     } else if (isSolid(g.sq[a.to]) || isSolid(g.sq[a.to2])) return false;
     return actionLegal(g, ps, a);
@@ -1338,17 +1353,16 @@
     if (!avail(ps, white, "stickyfingers")) return [];
     const bs = froms(g, ps, white, "stickyfingers", -1);
     if (!bs.length) return [];
-    const tgt = [], dst = [];
+    const tgt = [], dst = [], ek = g.kingSquare(!white);
     for (let q = 0; q < 64; q++) {
-      const p = g.sq[q];
-      if (p !== 0 && !isSolid(p) && (p > 0) !== white && ABS(p) < 6) tgt.push([q, VAL[ABS(p)]]);
+      if (g.sq[q] === 0) tgt.push([q, Math.max(Math.abs(FILE(q) - FILE(ek)), Math.abs(RANK(q) - RANK(ek)))]);
     }
-    tgt.sort((x, y) => y[1] - x[1]);
+    tgt.sort((x, y) => x[1] - y[1]);
     for (const m of E.generatePseudo(g)) {
       if (g.sq[m.to] === 0 && m.flag !== FLAG.EnPassant && dst.indexOf(m.to) < 0) dst.push(m.to);
     }
     const out = [];
-    for (const t of tgt.slice(0, 3)) for (const d of dst.slice(0, 40)) {
+    for (const t of tgt.slice(0, 4)) for (const d of dst.slice(0, 40)) {
       if (out.length >= 24) break;
       const a = { pw: "stickyfingers", from: bs[0], to: d, to2: t[0] };
       if (twoOk(g, ps, a)) out.push(a);
@@ -1391,6 +1405,7 @@
     perform(g, ps, a, info);
     ps.uses[s][a.pw] = usesLeft(ps, white, a.pw) - 1;
     if (info.refund) ps.uses[s][info.refund] = usesLeft(ps, white, info.refund) + 1;
+    if (info.refillIds) info.refillIds.forEach(id => { ps.uses[s][id] = BYID[id].uses; });
     flipAfter(g, white, a);
     endTurn(g, ps, white, a.pw, info);
     return info;
@@ -1671,7 +1686,7 @@
 
     emptyLoad, normLoad, newState, clonePs, equippedIds, has, anyLoad, usesLeft, cdLeft, avail, whyNot,
     frozenAt, inCheckPw, legalMoves, playMove, applyAction, doPass, actionsFor, allActions, airdropOk, airdropPicks,
-    status, sig, botTurn, purpleLine, purpleBeam, ricochetTargets, twoOk, packPs, unpackPs, controlled, stickyPicks, portalOf, npAt, jpSq, hackCfg: CFG, simSeq, planFree, worstPick, bonusFor,
+    status, sig, botTurn, purpleLine, purpleBeam, purpleKing, ricochetTargets, twoOk, packPs, unpackPs, controlled, stickyPicks, portalOf, npAt, jpSq, hackCfg: CFG, simSeq, planFree, worstPick, bonusFor,
     sameAct(a, b) { return !!a && !!b && a.pw === b.pw && a.from === b.from && a.to === b.to && a.to2 === b.to2 && a.dx === b.dx && a.dy === b.dy; }
   };
 })(typeof window !== "undefined" ? window : globalThis);
